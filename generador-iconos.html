@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Generador de iconos</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #eeeeee; padding: 24px; }
+    .icono { display: inline-block; text-align: center; margin: 12px; }
+    canvas { display: block; width: 128px; height: 128px; border-radius: 22%; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2); }
+    button { margin-top: 10px; padding: 8px 12px; font-size: 14px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>Iconos de Mis Finanzas</h1>
+  <p>Pulsa cada botón para descargar el icono. Se guardarán en tu carpeta Descargas.</p>
+  <div id="iconos"></div>
+
+  <script>
+    const TAMANOS = [180, 192, 512];
+
+    // Dibuja el icono en un "lienzo" (canvas) del tamaño indicado
+    function dibujarIcono(tamano) {
+      const lienzo = document.createElement('canvas');
+      lienzo.width = tamano;
+      lienzo.height = tamano;
+      const pincel = lienzo.getContext('2d');
+
+      // Fondo: degradado azul (el iPhone redondea las esquinas él solo)
+      const degradado = pincel.createLinearGradient(0, 0, tamano, tamano);
+      degradado.addColorStop(0, '#5b8cff');
+      degradado.addColorStop(1, '#2f5bea');
+      pincel.fillStyle = degradado;
+      pincel.fillRect(0, 0, tamano, tamano);
+
+      // Tres barras blancas de distinta altura, como un gráfico que sube
+      const anchoBarra = tamano * 0.14;
+      const base = tamano * 0.74;
+      const alturas = [0.2, 0.34, 0.5]; // en proporción al tamaño del icono
+      pincel.fillStyle = '#ffffff';
+
+      alturas.forEach((altura, posicion) => {
+        const x = tamano * (0.22 + posicion * 0.21);
+        const alto = tamano * altura;
+        pincel.beginPath();
+        pincel.roundRect(x, base - alto, anchoBarra, alto, anchoBarra * 0.3);
+        pincel.fill();
+      });
+
+      return lienzo;
+    }
+
+    // Para cada tamaño: dibujamos el icono y un botón para descargarlo
+    for (const tamano of TAMANOS) {
+      const caja = document.createElement('div');
+      caja.className = 'icono';
+
+      const lienzo = dibujarIcono(tamano);
+      const boton = document.createElement('button');
+      boton.textContent = `Descargar icono-${tamano}.png`;
+      boton.addEventListener('click', () => {
+        lienzo.toBlob((archivo) => {
+          const enlace = document.createElement('a');
+          enlace.href = URL.createObjectURL(archivo);
+          enlace.download = `icono-${tamano}.png`;
+          enlace.click();
+        }, 'image/png');
+      });
+
+      caja.append(lienzo, boton);
+      document.getElementById('iconos').appendChild(caja);
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,1071 @@
+/* ===== Colores de la app (modo claro) ===== */
+:root {
+  --fondo: #f2f2f7;
+  --tarjeta: #ffffff;
+  --texto: #1c1c1e;
+  --texto-suave: #6e6e73;
+  --verde: #1f9d55;
+  --rojo: #d93025;
+  --acento: #3366ff;
+  --radio: 16px;
+}
+
+/* ===== Colores en modo oscuro (se activa solo si el iPhone está en oscuro) ===== */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: #000000;
+    --tarjeta: #1c1c1e;
+    --texto: #f5f5f7;
+    --texto-suave: #98989d;
+    --verde: #34c759;
+    --rojo: #ff453a;
+    --acento: #3366ff;
+  }
+}
+
+/* ===== Ajustes generales ===== */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--fondo);
+  color: var(--texto);
+  max-width: 560px;
+  margin: 0 auto;
+  /* Deja espacio para la "isla" de arriba y la barra de abajo del iPhone */
+  padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 100px);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ===== Cabecera ===== */
+.cabecera {
+  margin-bottom: 20px;
+}
+
+.cabecera-mes {
+  color: var(--texto-suave);
+  font-size: 15px;
+}
+
+h1 {
+  font-size: 32px;
+  font-weight: 700;
+}
+
+h2 {
+  font-size: 20px;
+  margin: 12px 0;
+}
+
+/* ===== Estructura ===== */
+main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tarjeta {
+  background: var(--tarjeta);
+  border-radius: var(--radio);
+  padding: 16px;
+}
+
+.tarjeta-saldo {
+  padding: 24px 20px;
+}
+
+.resumen-mes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.fila {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* ===== Textos e importes ===== */
+.etiqueta {
+  color: var(--texto-suave);
+  font-size: 14px;
+}
+
+.importe-grande {
+  font-size: 40px;
+  font-weight: 700;
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.importe {
+  font-size: 20px;
+  font-weight: 600;
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.fila .importe {
+  margin-top: 0;
+}
+
+.positivo {
+  color: var(--verde);
+}
+
+.negativo {
+  color: var(--rojo);
+}
+
+/* ===== Lista vacía ===== */
+.lista-vacia {
+  text-align: center;
+  padding: 32px 16px;
+  color: var(--texto-suave);
+}
+
+.pista {
+  font-size: 14px;
+  margin-top: 4px;
+}
+
+/* ===== Botón flotante "+" ===== */
+.boton-anadir {
+  position: fixed;
+  right: 20px;
+  bottom: calc(env(safe-area-inset-bottom) + 20px);
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: none;
+  background: var(--acento);
+  color: #ffffff;
+  font-size: 32px;
+  line-height: 1;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+}
+
+.boton-anadir:active {
+  transform: scale(0.95);
+}
+
+/* ===== Formulario (ventana emergente) ===== */
+.dialogo {
+  border: none;
+  border-radius: 20px;
+  padding: 0;
+  width: calc(100% - 32px);
+  max-width: 480px;
+  margin: auto;
+  background: var(--tarjeta);
+  color: var(--texto);
+}
+
+.dialogo::backdrop {
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.dialogo form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+}
+
+.dialogo h2 {
+  margin: 0;
+}
+
+/* Selector Gasto / Ingreso */
+.selector-tipo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--fondo);
+  border-radius: 12px;
+  padding: 4px;
+}
+
+.selector-tipo label {
+  position: relative;
+}
+
+.selector-tipo input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.selector-tipo span {
+  display: block;
+  text-align: center;
+  padding: 10px;
+  border-radius: 9px;
+  font-weight: 600;
+  color: var(--texto-suave);
+  cursor: pointer;
+}
+
+.selector-tipo input:checked + span {
+  background: var(--tarjeta);
+  color: var(--texto);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+}
+
+/* Campos */
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.campo span {
+  font-size: 14px;
+  color: var(--texto-suave);
+}
+
+.campo input,
+.campo select {
+  font: inherit;
+  font-size: 16px; /* 16px o más evita que el iPhone haga zoom al escribir */
+  min-height: 46px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background-color: var(--fondo);
+  color: var(--texto);
+  width: 100%;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.campo input[type="date"]::-webkit-date-and-time-value {
+  text-align: left;
+}
+
+.campo select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238e8e93' stroke-width='2' fill='none'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 36px;
+}
+
+.campo input:focus,
+.campo select:focus {
+  outline: none;
+  border-color: var(--acento);
+}
+
+.mensaje-error {
+  color: var(--rojo);
+  font-size: 14px;
+}
+
+.mensaje-error:empty {
+  display: none;
+}
+
+/* Botones del formulario */
+.botones-formulario {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.boton {
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  padding: 14px;
+  border-radius: 12px;
+  border: none;
+  cursor: pointer;
+}
+
+.boton-principal {
+  background: var(--acento);
+  color: #ffffff;
+}
+
+.boton-secundario {
+  background: var(--fondo);
+  color: var(--texto);
+}
+
+/* ===== Lista de movimientos ===== */
+.lista {
+  padding: 0 16px;
+}
+
+.movimiento {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--fondo);
+}
+
+.movimiento:last-child {
+  border-bottom: none;
+}
+
+.movimiento-info {
+  min-width: 0; /* permite recortar textos largos con "…" */
+}
+
+.movimiento-categoria {
+  font-weight: 600;
+}
+
+.movimiento-detalle {
+  font-size: 13px;
+  color: var(--texto-suave);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.movimiento-importe {
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+/* ===== Editar y eliminar ===== */
+.movimiento {
+  cursor: pointer;
+}
+
+.movimiento:active {
+  opacity: 0.5;
+}
+
+.boton-eliminar {
+  background: transparent;
+  color: var(--rojo);
+}
+/* ===== Filtros del historial ===== */
+.filtros {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.filtros select {
+  font: inherit;
+  font-size: 16px; /* evita el zoom del iPhone */
+  min-height: 42px;
+  min-width: 0;
+  width: 100%;
+  padding: 10px 32px 10px 12px;
+  border: none;
+  border-radius: 10px;
+  background-color: var(--tarjeta);
+  color: var(--texto);
+  -webkit-appearance: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238e8e93' stroke-width='2' fill='none'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+}
+
+.resumen-filtro {
+  font-size: 13px;
+  color: var(--texto-suave);
+  margin: 0 4px 8px;
+}
+
+.resumen-filtro:empty {
+  display: none;
+}
+/* ===== Importar desde captura ===== */
+.boton-importar {
+  width: 100%;
+  background: var(--tarjeta);
+  color: var(--acento);
+}
+
+.estado-importar {
+  color: var(--texto-suave);
+  font-size: 15px;
+}
+
+.texto-ocr {
+  white-space: pre-wrap;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 13px;
+  background: var(--fondo);
+  padding: 12px;
+  border-radius: 10px;
+  max-height: 50vh;
+  overflow: auto;
+}
+
+.texto-ocr:empty {
+  display: none;
+}
+/* ===== Revisión de la importación ===== */
+.lista-importar {
+  background: var(--fondo);
+  border-radius: 12px;
+  padding: 0 12px;
+  max-height: 50vh;
+  overflow: auto;
+}
+
+.lista-importar:empty {
+  display: none;
+}
+
+.item-importar {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--tarjeta);
+}
+
+.item-importar:last-child {
+  border-bottom: none;
+}
+
+.item-importar input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--acento);
+}
+
+.item-importar select {
+  grid-column: 2 / 4;
+  font: inherit;
+  font-size: 16px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  background: var(--tarjeta);
+  color: var(--texto);
+}
+
+.item-desmarcado {
+  opacity: 0.45;
+}
+
+.aviso-fecha {
+  color: var(--rojo);
+}
+
+.detalle-ocr summary {
+  color: var(--texto-suave);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.detalle-ocr .texto-ocr {
+  margin-top: 8px;
+}
+
+.boton:disabled {
+  opacity: 0.4;
+}
+/* ===== Gráfico de gastos por categoría ===== */
+.titulo-tarjeta {
+  font-size: 17px;
+  margin: 0 0 14px;
+}
+
+.grafico-categorias {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.fila-categoria-texto {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+
+.fila-categoria-texto .cantidad {
+  color: var(--texto-suave);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.barra-fondo {
+  height: 8px;
+  background: var(--fondo);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.barra {
+  height: 100%;
+  border-radius: 4px;
+}
+
+.grafico-vacio {
+  color: var(--texto-suave);
+  font-size: 14px;
+}
+/* ===== Pantallas y navegación ===== */
+
+/* Que "hidden" oculte SIEMPRE, aunque otra regla diga display: flex */
+[hidden] {
+  display: none !important;
+}
+
+/* Más espacio abajo para la barra de navegación.
+   Estas reglas van al final y por eso ganan a las anteriores. */
+body {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 150px);
+}
+
+.boton-anadir {
+  bottom: calc(env(safe-area-inset-bottom) + 76px);
+}
+
+.barra-pestanas {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--tarjeta);
+  border-top: 1px solid var(--fondo);
+  padding-bottom: env(safe-area-inset-bottom);
+  z-index: 10;
+}
+
+.pestana {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 0 6px;
+  background: none;
+  border: none;
+  font: inherit;
+  font-size: 11px;
+  color: var(--texto-suave);
+  cursor: pointer;
+}
+
+.pestana.activa {
+  color: var(--acento);
+}
+
+/* ===== Gráfico de evolución ===== */
+.grafico-evolucion {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+
+.columna-mes {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.par-barras {
+  height: 140px;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 3px;
+}
+
+.barra-vertical {
+  width: 40%;
+  max-width: 14px;
+  border-radius: 4px 4px 0 0;
+}
+
+.barra-ingresos {
+  background: var(--verde);
+}
+
+.barra-gastos {
+  background: var(--rojo);
+}
+
+.etiqueta-mes {
+  font-size: 12px;
+  color: var(--texto-suave);
+  margin-top: 6px;
+}
+
+.leyenda {
+  display: flex;
+  gap: 16px;
+  font-size: 13px;
+  color: var(--texto-suave);
+  margin-top: 14px;
+}
+
+.punto {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+
+.punto-ingresos {
+  background: var(--verde);
+}
+
+.punto-gastos {
+  background: var(--rojo);
+}
+/* ===== Menú del botón + ===== */
+.dialogo.hoja-acciones {
+  /* Pegado abajo en lugar de centrado */
+  margin: auto auto calc(env(safe-area-inset-bottom) + 16px);
+}
+
+.hoja-acciones form {
+  gap: 10px;
+  padding: 12px;
+}
+
+.opcion-menu {
+  background: var(--fondo);
+  color: var(--texto);
+  text-align: left;
+}
+/* ===== Dinero en cuenta ===== */
+.tarjeta-tocable {
+  cursor: pointer;
+}
+
+.tarjeta-tocable:active {
+  opacity: 0.7;
+}
+
+.pista-cuenta {
+  font-size: 13px;
+  color: var(--texto-suave);
+  margin-top: 4px;
+}
+
+.texto-ayuda {
+  font-size: 14px;
+  color: var(--texto-suave);
+}
+/* ===== Comparación con el mes anterior ===== */
+.comparacion {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: baseline;
+  gap: 10px 14px;
+  margin-top: 12px;
+  font-size: 15px;
+}
+
+.comparacion .valor {
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.comparacion .variacion {
+  font-size: 13px;
+  text-align: right;
+  min-width: 72px;
+  font-variant-numeric: tabular-nums;
+}
+
+.variacion.buena {
+  color: var(--verde);
+}
+
+.variacion.mala {
+  color: var(--rojo);
+}
+
+.variacion.neutra {
+  color: var(--texto-suave);
+}
+
+.frase-resumen {
+  margin-top: 14px;
+  font-size: 15px;
+}
+
+/* ===== Tabla de ahorro mes a mes ===== */
+.tabla-meses {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabla-meses th {
+  color: var(--texto-suave);
+  font-weight: 500;
+  text-align: right;
+  padding-bottom: 8px;
+}
+
+.tabla-meses td {
+  text-align: right;
+  padding: 8px 0;
+  border-top: 1px solid var(--fondo);
+  white-space: nowrap;
+}
+
+.tabla-meses th + th,
+.tabla-meses td + td {
+  padding-left: 8px;
+}
+
+.tabla-meses th:first-child,
+.tabla-meses td:first-child {
+  text-align: left;
+}
+
+.tabla-meses tfoot td {
+  font-weight: 700;
+}
+/* ===== Pestaña Plan y presupuestos ===== */
+.barra-pestanas {
+  grid-template-columns: repeat(3, 1fr); /* ahora hay 3 pestañas */
+}
+
+.cabecera-tarjeta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 14px;
+}
+
+.cabecera-tarjeta .titulo-tarjeta {
+  margin: 0;
+}
+
+.boton-texto {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-size: 15px;
+  color: var(--acento);
+  cursor: pointer;
+}
+
+.lista-presupuestos {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.barra.estado-ok {
+  background: var(--verde);
+}
+
+.barra.estado-aviso {
+  background: #ff9f0a;
+}
+
+.barra.estado-pasado {
+  background: var(--rojo);
+}
+
+.detalle-presupuesto {
+  font-size: 13px;
+  color: var(--texto-suave);
+  margin-top: 6px;
+}
+
+.detalle-presupuesto.pasado {
+  color: var(--rojo);
+}
+
+.resumen-presupuestos {
+  font-size: 14px;
+  color: var(--texto-suave);
+  padding-top: 14px;
+  border-top: 1px solid var(--fondo);
+}
+
+/* Ventana de edición */
+.campos-presupuestos {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.campo-presupuesto {
+  display: grid;
+  grid-template-columns: 1fr 130px;
+  align-items: center;
+  gap: 12px;
+}
+
+.campo-presupuesto input {
+  font: inherit;
+  font-size: 16px;
+  min-height: 44px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background-color: var(--fondo);
+  color: var(--texto);
+  text-align: right;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.campo-presupuesto input:focus {
+  outline: none;
+  border-color: var(--acento);
+}
+/* ===== Objetivos de ahorro ===== */
+.lista-objetivos {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.objetivo {
+  cursor: pointer;
+}
+
+.objetivo:active {
+  opacity: 0.6;
+}
+
+.barra.estado-objetivo {
+  background: var(--acento);
+}
+
+.barra.estado-conseguido {
+  background: var(--verde);
+}
+
+.detalle-presupuesto.conseguido {
+  color: var(--verde);
+}
+
+/* Fila "Cantidad | − Quitar | + Añadir" */
+.aportacion {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 8px;
+}
+
+.aportacion input {
+  font: inherit;
+  font-size: 16px;
+  min-height: 44px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background-color: var(--fondo);
+  color: var(--texto);
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.aportacion input:focus {
+  outline: none;
+  border-color: var(--acento);
+}
+
+.aportacion .boton {
+  padding: 10px 12px;
+  font-size: 15px;
+}/* ===== Tipo "Apartar" ===== */
+.selector-tipo {
+  grid-template-columns: repeat(3, 1fr); /* Gasto | Ingreso | Apartar */
+}
+
+.movimiento-importe.apartado {
+  color: var(--acento);
+}
+
+.campo select#campo-sentido {
+  /* mismo aspecto que el resto de desplegables */
+  background-color: var(--fondo);
+}
+/* ===== Tarjeta de ahorro e inversión ===== */
+.resumen-apartado {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+/* ===== Cabecera con botón de ajustes ===== */
+.cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+.boton-ajustes {
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 50%;
+  background: var(--tarjeta);
+  color: var(--texto);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  margin-bottom: 4px;
+}
+
+.boton-ajustes:active {
+  opacity: 0.6;
+}
+
+/* ===== Ventana de ajustes ===== */
+.subtitulo {
+  font-size: 15px;
+  font-weight: 600;
+  margin-top: 4px;
+}
+
+.info-copia {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.info-copia.antigua {
+  color: var(--rojo);
+}
+
+.estado-importar:empty {
+  display: none;
+}
+/* ===== Pulido: toques como en una app nativa ===== */
+html {
+  -webkit-tap-highlight-color: transparent; /* sin recuadro gris al tocar */
+}
+
+button,
+.movimiento,
+.objetivo,
+.tarjeta-tocable {
+  -webkit-user-select: none;   /* no se selecciona el texto al mantener pulsado */
+  user-select: none;
+  -webkit-touch-callout: none; /* sin menú de copiar */
+}
+
+.boton:active {
+  opacity: 0.8;
+}
+
+/* ===== Pulido: animaciones ===== */
+dialog[open] {
+  animation: aparecer 0.22s ease-out;
+}
+
+dialog[open]::backdrop {
+  animation: oscurecer 0.22s ease-out;
+}
+
+.vista:not([hidden]) {
+  animation: fundido 0.2s ease-out;
+}
+
+@keyframes aparecer {
+  from { opacity: 0; transform: translateY(16px) scale(0.98); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes oscurecer {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes fundido {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* Si el usuario pide "Reducir movimiento" en Accesibilidad, quitamos las animaciones */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+  }
+}
+
+/* ===== Pulido: historial ===== */
+.encabezado-dia {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--texto-suave);
+  padding: 16px 0 4px;
+}
+
+.lista .encabezado-dia:first-child {
+  padding-top: 12px;
+}
+
+.icono-categoria {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.movimiento-info {
+  flex: 1; /* ocupa el espacio entre el icono y el importe */
+}
+/* ===== Editor de categorías ===== */
+.lista-categorias {
+  background: var(--fondo);
+  border-radius: 12px;
+  padding: 0 12px;
+}
+
+.fila-categoria-editable {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--tarjeta);
+}
+
+.fila-categoria-editable:last-child {
+  border-bottom: none;
+}
+
+.fila-categoria-editable .nombre-categoria {
+  flex: 1;
+}
+
+.boton-icono {
+  background: none;
+  border: none;
+  font-size: 18px;
+  padding: 6px;
+  cursor: pointer;
+}
+
+.etiqueta-fija {
+  font-size: 12px;
+  color: var(--texto-suave);
+  padding: 6px;
+}

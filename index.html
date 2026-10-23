@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Mis Finanzas</title>
+    <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+    <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="iconos/icono-180.png">
+  <meta name="apple-mobile-web-app-title" content="Finanzas">
+  <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="cabecera">
+    <div>
+      <p class="cabecera-mes" id="mes-actual">Octubre 2026</p>
+      <h1>Mis Finanzas</h1>
+    </div>
+    <button type="button" class="boton-ajustes" id="boton-ajustes" aria-label="Ajustes">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+    </button>
+  </header>
+
+    <main class="vista" id="vista-inicio">
+    <section class="tarjeta tarjeta-saldo tarjeta-tocable" id="tarjeta-cuenta">
+      <p class="etiqueta">Dinero en cuenta</p>
+      <p class="importe-grande" id="dinero-cuenta">—</p>
+      <p class="pista-cuenta" id="pista-cuenta"></p>
+    </section>
+
+    <section class="resumen-mes">
+      <div class="tarjeta">
+        <p class="etiqueta">Ingresos del mes</p>
+        <p class="importe positivo" id="ingresos-mes">0,00 €</p>
+      </div>
+      <div class="tarjeta">
+        <p class="etiqueta">Gastos del mes</p>
+        <p class="importe negativo" id="gastos-mes">0,00 €</p>
+      </div>
+    </section>
+
+    <section class="tarjeta fila">
+      <p class="etiqueta">Balance del mes</p>
+      <p class="importe" id="balance-mes">0,00 €</p>
+    </section>
+        
+        <input type="file" id="entrada-captura" accept="image/*" hidden>
+       <section>
+      <h2>Movimientos</h2>
+      <div class="filtros">
+        <select id="filtro-mes" aria-label="Filtrar por mes"></select>
+        <select id="filtro-categoria" aria-label="Filtrar por categoría"></select>
+      </div>
+      <p class="resumen-filtro" id="resumen-filtro"></p>
+      <div class="tarjeta lista" id="lista-movimientos"></div>
+    </section>
+  </main>
+
+  <!-- Pantalla de informes -->
+  <main class="vista" id="vista-informes" hidden>
+        <section class="tarjeta">
+      <h2 class="titulo-tarjeta">Comparación con el mes anterior</h2>
+      <p class="texto-ayuda" id="periodo-comparacion"></p>
+      <div class="comparacion" id="comparacion"></div>
+      <p class="frase-resumen" id="frase-comparacion"></p>
+    </section>
+        <section class="tarjeta">
+      <h2 class="titulo-tarjeta">Gastos del mes por categoría</h2>
+      <div class="grafico-categorias" id="grafico-categorias"></div>
+    </section>
+    <section class="tarjeta">
+      <h2 class="titulo-tarjeta">Ingresos y gastos (últimos 6 meses)</h2>
+      <div class="grafico-evolucion" id="grafico-evolucion"></div>
+      <div class="leyenda">
+        <span><span class="punto punto-ingresos"></span>Ingresos</span>
+               <span><span class="punto punto-gastos"></span>Gastos</span>
+      </div>
+    </section>
+    <section class="tarjeta">
+      <h2 class="titulo-tarjeta">Ahorro mes a mes</h2>
+      <table class="tabla-meses" id="tabla-meses"></table>
+    </section>
+  </main>
+
+  <!-- Pantalla de plan: presupuestos y objetivos -->
+  <main class="vista" id="vista-plan" hidden>
+        <section class="tarjeta">
+      <h2 class="titulo-tarjeta">Ahorro e inversión</h2>
+      <div class="resumen-apartado" id="resumen-apartado"></div>
+      <p class="texto-ayuda" id="apartado-mes"></p>
+    </section>
+    <section class="tarjeta">
+      <div class="cabecera-tarjeta">
+        <h2 class="titulo-tarjeta">Presupuestos del mes</h2>
+        <button type="button" class="boton-texto" id="boton-editar-presupuestos">Editar</button>
+      </div>
+      <div class="lista-presupuestos" id="lista-presupuestos"></div>
+    </section>
+        <section class="tarjeta">
+      <div class="cabecera-tarjeta">
+        <h2 class="titulo-tarjeta">Objetivos de ahorro</h2>
+        <button type="button" class="boton-texto" id="boton-nuevo-objetivo">Nuevo</button>
+      </div>
+      <div class="lista-objetivos" id="lista-objetivos"></div>
+    </section>
+  </main>
+
+  <!-- Barra de navegación inferior -->
+  <nav class="barra-pestanas">
+    <button type="button" class="pestana activa" data-vista="vista-inicio">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>
+      </svg>
+      <span>Inicio</span>
+    </button>
+    <button type="button" class="pestana" data-vista="vista-informes">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M5 20V11M12 20V4M19 20v-6M3 20h18"/>
+      </svg>
+      <span>Informes</span>
+    </button>
+        <button type="button" class="pestana" data-vista="vista-plan">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"/>
+        <circle cx="12" cy="12" r="5"/>
+        <circle cx="12" cy="12" r="1"/>
+      </svg>
+      <span>Plan</span>
+    </button>
+  </nav>
+  <button class="boton-anadir" id="boton-anadir" type="button" aria-label="Añadir movimiento">+</button>
+
+  <!-- Ventana emergente con el formulario -->
+  <dialog class="dialogo" id="dialogo-movimiento">
+    <form id="formulario-movimiento" novalidate>
+            <h2 id="titulo-formulario">Nuevo movimiento</h2>
+
+      <div class="selector-tipo">
+        <label>
+          <input type="radio" name="tipo" value="gasto" checked>
+          <span>Gasto</span>
+        </label>
+        <label>
+          <input type="radio" name="tipo" value="ingreso">
+          <span>Ingreso</span>
+        </label>
+                <label>
+          <input type="radio" name="tipo" value="apartado">
+          <span>Apartar</span>
+        </label>
+      </div>
+
+      <label class="campo">
+        <span>Importe (€)</span>
+        <input type="text" id="campo-importe" name="importe" inputmode="decimal" placeholder="0,00" autocomplete="off">
+      </label>
+
+      <label class="campo">
+        <span>Fecha</span>
+        <input type="date" id="campo-fecha" name="fecha">
+      </label>
+
+      <label class="campo">
+        <span>Categoría</span>
+        <select id="campo-categoria" name="categoria"></select>
+      </label>
+      <label class="campo" id="bloque-sentido" hidden>
+        <span>¿Qué quieres hacer?</span>
+        <select id="campo-sentido" name="sentido">
+          <option value="salida">Apartar (sale de la cuenta)</option>
+          <option value="entrada">Recuperar (vuelve a la cuenta)</option>
+        </select>
+      </label>
+            <label class="campo" id="bloque-objetivo" hidden>
+        <span>Objetivo de ahorro (opcional)</span>
+        <select id="campo-objetivo" name="objetivo"></select>
+      </label>      
+      <label class="campo">
+        <span>Descripción (opcional)</span>
+        <input type="text" id="campo-descripcion" name="descripcion" placeholder="Ej.: Compra en el supermercado" maxlength="60" autocomplete="off">
+      </label>
+
+      <p class="mensaje-error" id="mensaje-error"></p>
+
+      <div class="botones-formulario">
+        <button type="button" class="boton boton-secundario" id="boton-cancelar">Cancelar</button>
+        <button type="submit" class="boton boton-principal">Guardar</button>
+      </div>
+            <button type="button" class="boton boton-eliminar" id="boton-eliminar" hidden>Eliminar movimiento</button>
+    </form>
+  </dialog>
+  
+    <!-- Ventana para importar desde captura -->
+  <dialog class="dialogo" id="dialogo-importar">
+    <form method="dialog">
+      <h2>Importar captura</h2>
+      <p class="estado-importar" id="estado-importar"></p>
+
+      <div class="lista-importar" id="lista-importar"></div>
+
+      <details class="detalle-ocr">
+        <summary>Ver texto leído</summary>
+        <pre class="texto-ocr" id="texto-ocr"></pre>
+      </details>
+
+      <p class="mensaje-error" id="error-importar"></p>
+
+      <div class="botones-formulario">
+        <button type="submit" class="boton boton-secundario">Cancelar</button>
+        <button type="button" class="boton boton-principal" id="boton-confirmar-importar" disabled>Añadir</button>
+      </div>
+    </form>
+  </dialog>
+  
+  <!-- Menú del botón + -->
+  <dialog class="dialogo hoja-acciones" id="menu-anadir">
+    <form method="dialog">
+      <button type="button" class="boton opcion-menu" id="opcion-manual">✏️ Añadir manualmente</button>
+      <button type="button" class="boton opcion-menu" id="opcion-captura">📷 Importar desde captura</button>
+      <button type="submit" class="boton boton-secundario">Cancelar</button>
+    </form>
+  </dialog>
+  
+  <!-- Ventana para indicar el dinero en cuenta -->
+  <dialog class="dialogo" id="dialogo-cuenta">
+    <form id="formulario-cuenta" novalidate>
+      <h2>Dinero en cuenta</h2>
+      <p class="texto-ayuda">Escribe lo que te muestra ahora mismo la app de tu banco. A partir de aquí, la app sumará y restará tus movimientos.</p>
+      <label class="campo">
+        <span>Importe actual (€)</span>
+        <input type="text" id="campo-cuenta" inputmode="decimal" placeholder="0,00" autocomplete="off">
+      </label>
+      <p class="mensaje-error" id="error-cuenta"></p>
+      <div class="botones-formulario">
+        <button type="button" class="boton boton-secundario" id="cancelar-cuenta">Cancelar</button>
+        <button type="submit" class="boton boton-principal">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+  
+  <!-- Ventana para editar presupuestos -->
+  <dialog class="dialogo" id="dialogo-presupuestos">
+    <form id="formulario-presupuestos" novalidate>
+      <h2>Presupuestos mensuales</h2>
+      <p class="texto-ayuda">Lo máximo que quieres gastar cada mes en cada categoría. Deja en blanco las que no quieras controlar.</p>
+      <div class="campos-presupuestos" id="campos-presupuestos"></div>
+      <p class="mensaje-error" id="error-presupuestos"></p>
+      <div class="botones-formulario">
+        <button type="button" class="boton boton-secundario" id="cancelar-presupuestos">Cancelar</button>
+        <button type="submit" class="boton boton-principal">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+  
+  <!-- Ventana para crear o editar un objetivo -->
+  <dialog class="dialogo" id="dialogo-objetivo">
+    <form id="formulario-objetivo" novalidate>
+      <h2 id="titulo-objetivo">Nuevo objetivo</h2>
+
+      <label class="campo">
+        <span>Nombre</span>
+        <input type="text" id="objetivo-nombre" maxlength="40" placeholder="Ej.: Viaje a Japón" autocomplete="off">
+      </label>
+
+      <label class="campo">
+        <span>¿Cuánto quieres ahorrar? (€)</span>
+        <input type="text" id="objetivo-meta" inputmode="decimal" placeholder="0,00" autocomplete="off">
+      </label>
+
+      <label class="campo">
+         <span>Ya ahorrado antes de usar la app (€)</span>
+        <input type="text" id="objetivo-ahorrado" inputmode="decimal" placeholder="0,00" autocomplete="off">
+      </label>
+      <label class="campo">
+        <span>Fecha límite (opcional)</span>
+        <input type="date" id="objetivo-fecha">
+      </label>
+
+      <p class="mensaje-error" id="error-objetivo"></p>
+
+      <div class="botones-formulario">
+        <button type="button" class="boton boton-secundario" id="cancelar-objetivo">Cancelar</button>
+        <button type="submit" class="boton boton-principal">Guardar</button>
+      </div>
+      <button type="button" class="boton boton-eliminar" id="eliminar-objetivo" hidden>Eliminar objetivo</button>
+    </form>
+  </dialog>
+  
+  <!-- Ventana de ajustes -->
+  <dialog class="dialogo" id="dialogo-ajustes">
+    <form method="dialog">
+      <h2>Ajustes</h2>
+
+      <h3 class="subtitulo">Categorías de gastos</h3>
+      <div class="lista-categorias" id="lista-categorias-gasto"></div>
+      <button type="button" class="boton boton-secundario" id="boton-anadir-cat-gasto">+ Añadir categoría de gasto</button>
+
+      <h3 class="subtitulo">Categorías de ingresos</h3>
+      <div class="lista-categorias" id="lista-categorias-ingreso"></div>
+      <button type="button" class="boton boton-secundario" id="boton-anadir-cat-ingreso">+ Añadir categoría de ingreso</button>
+      <h3 class="subtitulo">Copia de seguridad</h3>
+      <p class="texto-ayuda">Tus datos solo están en este dispositivo. Haz una copia de vez en cuando y guárdala en Archivos o en iCloud Drive.</p>
+      <p class="info-copia" id="info-copia"></p>
+
+      <button type="button" class="boton boton-principal" id="boton-exportar">Exportar copia</button>
+      <button type="button" class="boton boton-secundario" id="boton-restaurar">Restaurar desde copia</button>
+      <input type="file" id="entrada-copia" accept=".json,application/json" hidden>
+
+      <p class="estado-importar" id="estado-copia"></p>
+
+      <button type="submit" class="boton boton-secundario">Cerrar</button>
+    </form>
+  </dialog>
+</body>
+</html>
