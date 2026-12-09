@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Mis Finanzas</title>
-    <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+     <meta name="theme-color" content="#f3f5ee" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b0c0a" media="(prefers-color-scheme: dark)">
     <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="iconos/icono-180.png">
   <meta name="apple-mobile-web-app-title" content="Finanzas">
@@ -34,13 +34,23 @@
       <p class="pista-cuenta" id="pista-cuenta"></p>
     </section>
 
-    <section class="resumen-mes">
+      <section class="resumen-mes">
       <div class="tarjeta">
-        <p class="etiqueta">Ingresos del mes</p>
+        <div class="cabecera-mini">
+          <span class="flecha flecha-ingreso" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+          </span>
+          <p class="etiqueta">Ingresos del mes</p>
+        </div>
         <p class="importe positivo" id="ingresos-mes">0,00 €</p>
       </div>
       <div class="tarjeta">
-        <p class="etiqueta">Gastos del mes</p>
+        <div class="cabecera-mini">
+          <span class="flecha flecha-gasto" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
+          </span>
+          <p class="etiqueta">Gastos del mes</p>
+        </div>
         <p class="importe negativo" id="gastos-mes">0,00 €</p>
       </div>
     </section>
@@ -51,6 +61,7 @@
     </section>
         
         <input type="file" id="entrada-captura" accept="image/*" hidden>
+            <input type="file" id="entrada-extracto" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
        <section>
       <h2>Movimientos</h2>
       <div class="filtros">
@@ -85,6 +96,40 @@
     <section class="tarjeta">
       <h2 class="titulo-tarjeta">Ahorro mes a mes</h2>
       <table class="tabla-meses" id="tabla-meses"></table>
+    </section>
+  </main>
+  <!-- Pantalla de patrimonio -->
+  <main class="vista" id="vista-patrimonio" hidden>
+    <section class="tarjeta tarjeta-saldo">
+      <p class="etiqueta">Patrimonio neto</p>
+      <p class="importe-grande" id="patrimonio-neto">0,00 €</p>
+      <p class="pista-cuenta" id="patrimonio-detalle"></p>
+    </section>
+    
+    <section class="tarjeta">
+      <h2 class="titulo-tarjeta">Reparto de tu patrimonio</h2>
+      <div class="reparto">
+        <div class="donut" id="donut">
+          <div class="donut-centro">
+            <p class="donut-valor" id="donut-valor">—</p>
+            <p class="donut-texto">invertido</p>
+          </div>
+        </div>
+        <div class="leyenda-reparto" id="leyenda-reparto"></div>
+      </div>
+    </section>
+
+    <section class="tarjeta">
+      <h2 class="titulo-tarjeta">Evolución del patrimonio</h2>
+      <p class="texto-ayuda" id="variacion-patrimonio"></p>
+      <div class="grafico-patrimonio" id="grafico-patrimonio"></div>
+    </section>
+    <section class="tarjeta">
+      <div class="cabecera-tarjeta">
+        <h2 class="titulo-tarjeta">Cuentas, inversiones y deudas</h2>
+        <button type="button" class="boton-texto" id="boton-nuevo-activo">Añadir</button>
+      </div>
+      <div class="lista" id="lista-activos"></div>
     </section>
   </main>
 
@@ -124,6 +169,13 @@
         <path d="M5 20V11M12 20V4M19 20v-6M3 20h18"/>
       </svg>
       <span>Informes</span>
+    </button>
+        <button type="button" class="pestana" data-vista="vista-patrimonio">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 12a9 9 0 1 1-9-9v9z"/>
+        <path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/>
+      </svg>
+      <span>Patrimonio</span>
     </button>
         <button type="button" class="pestana" data-vista="vista-plan">
       <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -181,6 +233,10 @@
         <span>Objetivo de ahorro (opcional)</span>
         <select id="campo-objetivo" name="objetivo"></select>
       </label>      
+            <label class="campo" id="bloque-activo" hidden>
+        <span>Cuenta de inversión (opcional)</span>
+        <select id="campo-activo" name="activo"></select>
+      </label>
       <label class="campo">
         <span>Descripción (opcional)</span>
         <input type="text" id="campo-descripcion" name="descripcion" placeholder="Ej.: Compra en el supermercado" maxlength="60" autocomplete="off">
@@ -223,6 +279,7 @@
     <form method="dialog">
       <button type="button" class="boton opcion-menu" id="opcion-manual">✏️ Añadir manualmente</button>
       <button type="button" class="boton opcion-menu" id="opcion-captura">📷 Importar desde captura</button>
+            <button type="button" class="boton opcion-menu" id="opcion-extracto">🏦 Importar extracto (Excel)</button>
       <button type="submit" class="boton boton-secundario">Cancelar</button>
     </form>
   </dialog>
@@ -313,8 +370,65 @@
       <input type="file" id="entrada-copia" accept=".json,application/json" hidden>
 
       <p class="estado-importar" id="estado-copia"></p>
-
+      <p class="version-app" id="version-app"></p>
       <button type="submit" class="boton boton-secundario">Cerrar</button>
+    </form>
+  </dialog>
+  
+  <!-- Ventana para crear o editar un activo del patrimonio -->
+  <dialog class="dialogo" id="dialogo-activo">
+    <form id="formulario-activo" novalidate>
+      <h2 id="titulo-activo">Nuevo activo</h2>
+
+      <label class="campo">
+        <span>Nombre</span>
+        <input type="text" id="activo-nombre" maxlength="40" placeholder="Ej.: Fondo S&amp;P 500 MyInvestor" autocomplete="off">
+      </label>
+
+      <label class="campo">
+        <span>Tipo</span>
+        <select id="activo-tipo"></select>
+      </label>
+
+      <label class="campo">
+        <span>Valor actual (€)</span>
+        <input type="text" id="activo-valor" inputmode="decimal" placeholder="0,00" autocomplete="off">
+      </label>
+
+      <p class="texto-ayuda">Escribe lo que vale hoy, lo que te marca tu bróker o tu banco. Si es una deuda, lo que te queda por pagar.</p>
+
+      <p class="mensaje-error" id="error-activo"></p>
+
+      <div class="botones-formulario">
+        <button type="button" class="boton boton-secundario" id="cancelar-activo">Cancelar</button>
+        <button type="submit" class="boton boton-principal">Guardar</button>
+      </div>
+      <button type="button" class="boton boton-eliminar" id="eliminar-activo" hidden>Eliminar</button>
+    </form>
+  </dialog>
+  
+  <!-- Ventana para importar un extracto del banco -->
+  <dialog class="dialogo" id="dialogo-extracto">
+    <form method="dialog">
+      <h2>Importar extracto</h2>
+      <p class="estado-importar" id="estado-extracto"></p>
+
+      <div class="lista-importar" id="lista-extracto"></div>
+
+      <details class="detalle-ocr">
+        <summary>Ver datos leídos</summary>
+        <pre class="texto-ocr" id="datos-extracto"></pre>
+      </details>
+      <label class="opcion-saldo" id="bloque-saldo-extracto" hidden>
+        <input type="checkbox" id="ajustar-saldo-extracto" checked>
+        <span id="texto-saldo-extracto"></span>
+      </label>
+      <p class="mensaje-error" id="error-extracto"></p>
+
+      <div class="botones-formulario">
+        <button type="submit" class="boton boton-secundario">Cancelar</button>
+        <button type="button" class="boton boton-principal" id="boton-confirmar-extracto" disabled>Añadir</button>
+      </div>
     </form>
   </dialog>
 </body>

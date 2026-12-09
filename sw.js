@@ -1,7 +1,7 @@
 // ===== Service worker de Mis Finanzas =====
 // Guarda los archivos de la app para que funcione sin conexión.
 
-const VERSION = 'v1';
+const VERSION = 'v3';
 const CACHE = `mis-finanzas-${VERSION}`;
 
 // Archivos que se guardan nada más instalar la app
@@ -54,7 +54,8 @@ self.addEventListener('fetch', (evento) => {
 async function redPrimero(peticion) {
   const cache = await caches.open(CACHE);
   try {
-    const respuesta = await fetch(peticion);
+        // 'no-cache' = pregunta siempre al servidor si hay versión nueva
+    const respuesta = await fetch(peticion, { cache: 'no-cache' });
     if (respuesta.ok) {
       cache.put(peticion, respuesta.clone()); // actualizamos la copia
     }

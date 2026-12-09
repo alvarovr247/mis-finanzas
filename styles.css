@@ -1069,3 +1069,378 @@ dialog[open]::backdrop {
   color: var(--texto-suave);
   padding: 6px;
 }
+/* ===== Categoría "No aplica" ===== */
+.movimiento-importe.neutro {
+  color: var(--texto-suave);
+}
+/* =====================================================================
+   ESTILO 2.0 — inspirado en Neto
+   (Para volver al diseño anterior, borra desde aquí hasta el final)
+   ===================================================================== */
+
+/* ----- Colores: modo claro ----- */
+:root {
+  --fondo: #f3f5ee;
+  --tarjeta: #ffffff;
+  --texto: #121410;
+  --texto-suave: #6c7166;
+  --verde: #2f9e44;
+  --rojo: #e5484d;
+  --rosa: #ff7a93;           /* gastos en gráficos y tarjetas oscuras */
+  --acento: #c5f04a;         /* verde lima: FONDOS (botones, barras...) */
+  --acento-texto: #4d8a0c;   /* verde oscuro: TEXTOS sobre fondo claro */
+  --sobre-acento: #121410;   /* texto ENCIMA del verde lima */
+  --oscuro: #151713;         /* tarjetas destacadas */
+  --oscuro-suave: #9aa093;   /* textos secundarios en tarjetas oscuras */
+  --radio: 22px;
+}
+
+/* ----- Colores: modo oscuro ----- */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: #0b0c0a;
+    --tarjeta: #1a1c18;
+    --texto: #f3f5ef;
+    --texto-suave: #9aa093;
+    --verde: #5bd16f;
+    --rojo: #ff6b6b;
+    --rosa: #ff8fa3;
+    --acento: #c5f04a;
+    --acento-texto: #c5f04a;
+    --sobre-acento: #121410;
+    --oscuro: #22261d;
+    --oscuro-suave: #a3a99b;
+  }
+}
+
+/* ----- Tipografía ----- */
+body {
+  letter-spacing: -0.01em;
+}
+
+h1 {
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+h2,
+.titulo-tarjeta {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* ----- Tarjetas ----- */
+.tarjeta {
+  border-radius: var(--radio);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+/* Dinero en cuenta: tarjeta oscura protagonista */
+.tarjeta-saldo {
+  position: relative;
+  overflow: hidden;
+  background: var(--oscuro);
+  color: #ffffff;
+  padding: 26px 22px;
+}
+
+/* Brillo verde decorativo en la esquina */
+.tarjeta-saldo::after {
+  content: '';
+  position: absolute;
+  top: -50px;
+  right: -50px;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(197, 240, 74, 0.35), transparent 70%);
+  pointer-events: none;
+}
+
+.tarjeta-saldo .etiqueta {
+  color: var(--acento);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.tarjeta-saldo .importe-grande {
+  color: #ffffff;
+  font-size: 44px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.tarjeta-saldo .importe-grande.negativo {
+  color: var(--rosa);
+}
+
+.tarjeta-saldo .pista-cuenta {
+  color: var(--oscuro-suave);
+}
+
+/* Ingresos y gastos del mes: tarjetas oscuras */
+.resumen-mes .tarjeta {
+  background: var(--oscuro);
+}
+
+.resumen-mes .etiqueta {
+  color: var(--oscuro-suave);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.resumen-mes .importe {
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.resumen-mes .importe.positivo {
+  color: var(--acento);
+}
+
+.resumen-mes .importe.negativo {
+  color: var(--rosa);
+}
+
+/* ----- Botones: píldoras ----- */
+.boton {
+  border-radius: 999px;
+}
+
+.boton-principal {
+  background: var(--acento);
+  color: var(--sobre-acento);
+}
+
+.boton-texto {
+  color: var(--acento-texto);
+  font-weight: 600;
+}
+
+.boton-anadir {
+  background: var(--acento);
+  color: var(--sobre-acento);
+  box-shadow: 0 8px 22px rgba(120, 170, 20, 0.4);
+}
+
+/* Selector Gasto | Ingreso | Apartar */
+.selector-tipo,
+.selector-tipo span {
+  border-radius: 999px;
+}
+
+.selector-tipo input:checked + span {
+  background: var(--oscuro);
+  color: #ffffff;
+}
+
+/* Campos y desplegables */
+.campo input,
+.campo select,
+.campo-presupuesto input {
+  border-radius: 14px;
+}
+
+.filtros select {
+  border-radius: 999px;
+}
+
+/* ----- Pestañas: la activa con su icono en una píldora lima ----- */
+.pestana.activa {
+  color: var(--texto);
+  font-weight: 600;
+}
+
+.pestana svg {
+  padding: 3px 16px;
+  box-sizing: content-box;
+  border-radius: 999px;
+}
+
+.pestana.activa svg {
+  background: var(--acento);
+  color: var(--sobre-acento);
+}
+
+/* ----- Listas e iconos ----- */
+.icono-categoria {
+  border-radius: 12px; /* "squircle", como los iconos de iOS */
+}
+
+.movimiento-importe.apartado {
+  color: var(--acento-texto);
+}
+
+/* ----- Barras de progreso y gráficos ----- */
+.barra-fondo {
+  height: 10px;
+  border-radius: 999px;
+}
+
+.barra {
+  border-radius: 999px;
+}
+
+.barra.estado-objetivo,
+.barra-ingresos,
+.punto-ingresos {
+  background: var(--acento);
+}
+
+.barra-gastos,
+.punto-gastos {
+  background: var(--rosa);
+}
+
+/* ----- Ventanas ----- */
+.dialogo {
+  border-radius: 28px;
+}
+/* ----- Flechas de ingresos y gastos ----- */
+.cabecera-mini {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.flecha {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+
+.flecha-ingreso {
+  background: rgba(197, 240, 74, 0.18);
+  color: var(--acento);
+}
+
+.flecha-gasto {
+  background: rgba(255, 122, 147, 0.18);
+  color: var(--rosa);
+}
+/* ----- 4 pestañas ----- */
+.barra-pestanas {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.pestana svg {
+  padding: 3px 12px; /* píldora un poco más estrecha para que quepan 4 */
+}
+/* ----- Donut del reparto del patrimonio ----- */
+.reparto {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.donut {
+  width: 140px;
+  height: 140px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--fondo); /* gris cuando no hay datos */
+  display: grid;
+  place-items: center;
+}
+
+.donut-centro {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: var(--tarjeta); /* "agujerea" el centro */
+  display: grid;
+  place-content: center;
+  text-align: center;
+}
+
+.donut-valor {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.donut-texto {
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+
+.leyenda-reparto {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fila-reparto {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.fila-reparto .punto {
+  margin: 5px 0 0;
+}
+
+.fila-reparto .importe-reparto {
+  font-size: 12px;
+  color: var(--texto-suave);
+  font-variant-numeric: tabular-nums;
+}
+
+.fila-reparto .porcentaje {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+/* ----- Evolución del patrimonio ----- */
+.grafico-patrimonio {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.columna-patrimonio {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.barra-patrimonio {
+  width: 100%;
+  max-width: 28px;
+  min-height: 4px;
+  border-radius: 8px 8px 4px 4px;
+  background: var(--acento);
+}
+
+.barra-patrimonio.negativa {
+  background: var(--rosa);
+}
+/* ----- Ajustar saldo al importar un extracto ----- */
+.opcion-saldo {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.opcion-saldo input {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  accent-color: var(--acento);
+}

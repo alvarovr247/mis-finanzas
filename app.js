@@ -1,3 +1,6 @@
+// Versión de la app. Súbela cada vez que publiques cambios.
+const VERSION_APP = '1.3.0';
+
 // ===== Utilidades =====
 
 // Herramienta del navegador que da formato de euros al estilo español.
@@ -101,11 +104,24 @@ function efectoEnCuenta(mov) {
 }
 // ===== Categorías =====
 
+// Categoría especial: mueve la cuenta, pero no cuenta como gasto ni ingreso
+const NO_APLICA = 'No aplica';
+
 const categorias = {
-  gasto: ['Vivienda', 'Alimentación', 'Transporte', 'Ocio', 'Suscripciones', 'Salud', 'Otros gastos'],
-  ingreso: ['Nómina', 'Otros ingresos'],
+  gasto: ['Vivienda', 'Alimentación', 'Transporte', 'Ocio', 'Suscripciones', 'Salud', 'Otros gastos', NO_APLICA],
+  ingreso: ['Nómina', 'Otros ingresos', NO_APLICA],
   apartado: ['Ahorro', 'Inversión']
 };
+
+// ¿Cuenta este movimiento como gasto/ingreso en panel, informes y presupuestos?
+// (Son la ÚNICA regla sobre esto: úsalas siempre.)
+function cuentaComoGasto(mov) {
+  return mov.tipo === 'gasto' && mov.categoria !== NO_APLICA;
+}
+
+function cuentaComoIngreso(mov) {
+  return mov.tipo === 'ingreso' && mov.categoria !== NO_APLICA;
+}
 
 // Rellena el desplegable con las categorías del tipo elegido ('gasto' o 'ingreso')
 function rellenarCategorias(tipo) {
@@ -128,7 +144,27 @@ function actualizarCamposSegunTipo(tipo) {
 }
 
 // Muestra "Objetivo de ahorro" solo si apartas a "Ahorro" y tienes objetivos
+// Muestra "Cuenta de inversión" solo si apartas a "Inversión" y tienes cuentas de inversión
+function actualizarCampoActivo() {
+  const tipo = formulario.elements.tipo.value;
+  const categoria = document.getElementById('campo-categoria').value;
+  const cuentas = patrimonio.activos.filter((activo) => TIPOS_INVERTIDOS.includes(activo.tipo));
+  const mostrar = tipo === 'apartado' && categoria === 'Inversión' && cuentas.length > 0;
+
+  document.getElementById('bloque-activo').hidden = !mostrar;
+  if (!mostrar) {
+    return;
+  }
+
+  const opciones = [{ valor: '', texto: 'Sin cuenta concreta' }];
+  for (const cuenta of cuentas) {
+    opciones.push({ valor: cuenta.id, texto: cuenta.nombre });
+  }
+  rellenarDesplegable(document.getElementById('campo-activo'), opciones);
+}
+
 function actualizarCampoObjetivo() {
+   actualizarCampoActivo(); // también la cuenta de inversión
   const tipo = formulario.elements.tipo.value;
   const categoria = document.getElementById('campo-categoria').value;
   const mostrar = tipo === 'apartado' && categoria === 'Ahorro' && objetivos.length > 0;
@@ -181,6 +217,7 @@ function obtenerDatosCompletos() {
     ajusteCuenta: ajusteCuenta,
     presupuestos: presupuestos,
     objetivos: objetivos,
+        patrimonio: patrimonio,
     categorias: { gasto: categorias.gasto, ingreso: categorias.ingreso }
   };
 }
@@ -235,6 +272,25 @@ function cargarObjetivos() {
 }
 let objetivos = cargarObjetivos();
 
+// Patrimonio: activos (con su valor actual) e historial mensual (lección 40). Ejemplo:
+// { activos: [{ id, nombre: 'Fondo S&P 500', tipo: 'fondos', valor: 250000, actualizado: '2026-12-09' }],
+//   historial: [] }
+function cargarPatrimonio() {
+  try {
+    const datos = JSON.parse(localStorage.getItem(CLAVE_ALMACEN));
+    const guardado = datos && datos.patrimonio;
+    if (guardado && Array.isArray(guardado.activos)) {
+      return {
+        activos: guardado.activos,
+        historial: Array.isArray(guardado.historial) ? guardado.historial : []
+      };
+    }
+  } catch (error) {
+    // si algo falla, empezamos con un patrimonio vacío
+  }
+  return { activos: [], historial: [] };
+}
+let patrimonio = cargarPatrimonio();
 // Categorías de la app tal como venían de fábrica (antes de personalizarlas)
 const CATEGORIAS_POR_DEFECTO = { gasto: [...categorias.gasto], ingreso: [...categorias.ingreso] };
 
@@ -253,7 +309,11 @@ function aplicarCategoriasGuardadas(guardadas) {
     categorias.ingreso.push('Otros ingresos');
   }
 }
-
+  // "No aplica" siempre existe y siempre va al final
+  for (const tipo of ['gasto', 'ingreso']) {
+    categorias[tipo] = categorias[tipo].filter((nombre) => nombre !== NO_APLICA);
+    categorias[tipo].push(NO_APLICA);
+  }
 try {
   const datosGuardados = JSON.parse(localStorage.getItem(CLAVE_ALMACEN));
   aplicarCategoriasGuardadas(datosGuardados ? datosGuardados.categorias : null);
@@ -286,9 +346,9 @@ function calcularResumen(lista, hoyTexto) {
 
     // Totales del mes en curso (lo apartado NO cuenta como ingreso ni gasto)
     if (mov.fecha.startsWith(mesActual)) {
-      if (mov.tipo === 'ingreso') {
+      if (cuentaComoIngreso(mov)) {
         ingresosMes += mov.importe;
-      } else if (mov.tipo === 'gasto') {
+      } else if (cuentaComoGasto(mov)) {
         gastosMes += mov.importe;
       }
     }
@@ -369,6 +429,7 @@ function actualizarPantalla() {
   mostrarPanel();
   mostrarMovimientos();
   mostrarInformes();
+  mostrarPatrimonio();
   mostrarAhorroEInversion();
   mostrarPresupuestos();
   mostrarObjetivos();
@@ -387,7 +448,8 @@ const COLORES_CATEGORIA = {
   'Nómina': '#00c7be',
   'Otros ingresos': '#66d4cf',
   'Ahorro': '#0a84ff',
-  'Inversión': '#5e5ce6'
+  'Inversión': '#5e5ce6',
+  'No aplica': '#aeaeb2'
 };
 const COLOR_POR_DEFECTO = '#8e8e93';
 
@@ -397,7 +459,7 @@ function calcularGastosPorCategoria(lista, mes) {
   const totales = new Map();
 
   for (const mov of lista) {
-    if (mov.tipo !== 'gasto' || !mov.fecha.startsWith(mes)) {
+    if (!cuentaComoGasto(mov) || !mov.fecha.startsWith(mes)) {
       continue; // nos saltamos ingresos y gastos de otros meses
     }
     totales.set(mov.categoria, (totales.get(mov.categoria) || 0) + mov.importe);
@@ -570,6 +632,8 @@ function crearFilaMovimiento(mov) {
   importe.textContent = (efecto > 0 ? '+' : '') + formatearEuros(efecto);
   if (mov.tipo === 'apartado') {
     importe.classList.add('apartado'); // en azul: ni gasto ni ingreso
+  } else if (mov.categoria === NO_APLICA) {
+    importe.classList.add('neutro');   // en gris: no cuenta en las estadísticas
   } else {
     importe.classList.add(efecto > 0 ? 'positivo' : 'negativo');
   }
@@ -698,6 +762,7 @@ function abrirFormulario(movimiento) {
     document.getElementById('campo-descripcion').value = movimiento.descripcion;
         actualizarCampoObjetivo();
     document.getElementById('campo-objetivo').value = movimiento.objetivoId || '';
+        document.getElementById('campo-activo').value = movimiento.activoId || '';
   } else {
     // Modo NUEVO
     idEditando = null;
@@ -730,6 +795,11 @@ document.getElementById('boton-anadir').addEventListener('click', () => menuAnad
 document.getElementById('opcion-manual').addEventListener('click', () => {
   menuAnadir.close();
   abrirFormulario();
+});
+// Opción: importar un extracto del banco en Excel
+document.getElementById('opcion-extracto').addEventListener('click', () => {
+  menuAnadir.close();
+  document.getElementById('entrada-extracto').click();
 });
 
 // Opción: importar desde captura (abre las fotos del iPhone)
@@ -789,7 +859,8 @@ formulario.addEventListener('submit', (evento) => {
     categoria: categoria,
     descripcion: datos.get('descripcion').trim(),
     sentido: tipo === 'apartado' ? datos.get('sentido') : null,   // 'salida' o 'entrada'
-    objetivoId: tipo === 'apartado' && categoria === 'Ahorro' ? (datos.get('objetivo') || null) : null
+    objetivoId: tipo === 'apartado' && categoria === 'Ahorro' ? (datos.get('objetivo') || null) : null,
+    activoId: tipo === 'apartado' && categoria === 'Inversión' ? (datos.get('activo') || null) : null
   };
 
   if (idEditando === null) {
@@ -980,9 +1051,9 @@ function interpretarTextoWallet(texto, hoyTexto) {
 // Palabras que delatan la categoría de un comercio (en minúsculas y sin tildes).
 // Puedes añadir las tuyas. El orden importa: gana la primera regla que coincida.
 const PALABRAS_CATEGORIA = [
-  { categoria: 'Transporte', palabras: ['bp pulse', 'seitt', 'renfe', 'metro', 'emt', 'crtm', 'cabify', 'uber', 'bolt', 'repsol', 'cepsa', 'galp', 'shell', 'gasolinera', 'parking', 'peaje', 'autopista'] },
+  { categoria: 'Transporte', palabras: ['bp pulse', 'free2move', 'seitt', 'renfe', 'metro', 'emt', 'crtm', 'cabify', 'uber', 'bolt', 'repsol', 'cepsa', 'galp', 'shell', 'gasolinera', 'parking', 'peaje', 'autopista'] },
   { categoria: 'Alimentación', palabras: ['mercadona', 'carrefour', 'lidl', 'aldi', 'alcampo', 'eroski', 'dia', 'ahorramas', 'consum', 'hipercor', 'supermercado', 'express'] },
-  { categoria: 'Suscripciones', palabras: ['netflix', 'spotify', 'hbo', 'disney', 'prime', 'apple com', 'icloud', 'youtube', 'gimnasio', 'gym'] },
+  { categoria: 'Suscripciones', palabras: ['netflix', 'vivagym', 'anthropic', 'claude', 'spotify', 'hbo', 'disney', 'prime', 'apple com', 'icloud', 'youtube', 'gimnasio', 'gym'] },
   { categoria: 'Salud', palabras: ['farmacia', 'clinica', 'dentista', 'optica', 'hospital'] },
   { categoria: 'Vivienda', palabras: ['iberdrola', 'endesa', 'naturgy', 'alquiler', 'comunidad', 'ikea', 'leroy merlin'] },
   { categoria: 'Ocio', palabras: ['restaurante', 'bar', 'cafe', 'cafeteria', 'burger', 'pizza', 'cine', 'tortilla', 'mcdonalds', 'telepizza'] }
@@ -990,13 +1061,19 @@ const PALABRAS_CATEGORIA = [
 
 // Prepara el nombre de un comercio para compararlo:
 // "Iberdrola | bp pulse" -> " iberdrola bp pulse "
+// La parte "principal" de una descripción, sin el concepto:
+// "Bizum de Jose Luis · Pipsas" -> "Bizum de Jose Luis"
+function claveDescripcion(descripcion) {
+  return (descripcion || '').split(' · ')[0];
+}
+
 function textoComercio(texto) {
   return ' ' + normalizar(texto).replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
 }
 
 // Propone una categoría para un movimiento detectado
 function sugerirCategoria(mov) {
-  const comercio = textoComercio(mov.descripcion);
+  const comercio = textoComercio(claveDescripcion(mov.descripcion));
   const categoriaGenerica = mov.tipo === 'ingreso' ? 'Otros ingresos' : 'Otros gastos';
 
   // 1. Memoria: ¿ya tienes movimientos de este comercio? Usamos el más reciente.
@@ -1004,11 +1081,15 @@ function sugerirCategoria(mov) {
     m.tipo === mov.tipo &&
     m.categoria !== categoriaGenerica &&
       categorias[mov.tipo].includes(m.categoria) &&  
-    textoComercio(m.descripcion) === comercio
+    textoComercio(claveDescripcion(m.descripcion)) === comercio
   );
   if (anteriores.length > 0) {
     anteriores.sort((a, b) => b.fecha.localeCompare(a.fecha));
     return anteriores[0].categoria;
+  }
+  // Las nóminas
+  if (mov.tipo === 'ingreso' && /n[oó]mina/i.test(mov.descripcion) && categorias.ingreso.includes('Nómina')) {
+    return 'Nómina';
   }
 
   // 2. Palabras clave (solo para gastos)
@@ -1247,9 +1328,9 @@ function calcularEvolucion(lista, mesFinal, cantidad) {
     if (!datosMes) {
       continue; // es de un mes fuera del periodo
     }
-    if (mov.tipo === 'ingreso') {
+    if (cuentaComoIngreso(mov)) {
       datosMes.ingresos += mov.importe;
-    } else if (mov.tipo === 'gasto') {
+    } else if (cuentaComoGasto(mov)) {
       datosMes.gastos += mov.importe;
     }
   }
@@ -1316,9 +1397,9 @@ function totalesEntre(lista, desde, hasta) {
   let gastos = 0;
   for (const mov of lista) {
     if (mov.fecha >= desde && mov.fecha <= hasta) {
-      if (mov.tipo === 'ingreso') {
+      if (cuentaComoIngreso(mov)) {
         ingresos += mov.importe;
-      } else if (mov.tipo === 'gasto') {
+      } else if (cuentaComoGasto(mov)) {
         gastos += mov.importe;
       }
     }
@@ -1668,6 +1749,9 @@ document.getElementById('boton-editar-presupuestos').addEventListener('click', (
   camposPresupuestos.innerHTML = '';
 
   for (const categoria of categorias.gasto) {
+    if (categoria === NO_APLICA) {
+      continue; // no tiene sentido ponerle presupuesto
+    }
     const fila = document.createElement('label');
     fila.className = 'campo-presupuesto';
 
@@ -2114,6 +2198,7 @@ async function restaurarCopia(archivo) {
     ajusteCuenta: ajusteCuenta,
     presupuestos: presupuestos,
     objetivos: objetivos,
+    patrimonio: patrimonio,
     categorias: { gasto: [...categorias.gasto], ingreso: [...categorias.ingreso] }
   };
 
@@ -2123,6 +2208,9 @@ async function restaurarCopia(archivo) {
   presupuestos = datos.presupuestos || {};
   objetivos = Array.isArray(datos.objetivos) ? datos.objetivos : [];
     aplicarCategoriasGuardadas(datos.categorias); // las copias antiguas, sin categorías, usan las de fábrica
+      patrimonio = datos.patrimonio && Array.isArray(datos.patrimonio.activos)
+    ? datos.patrimonio
+    : { activos: [], historial: [] }; // las copias antiguas no tienen patrimonio
 
   if (!guardarMovimientos()) {
     // Deshacemos
@@ -2131,6 +2219,7 @@ async function restaurarCopia(archivo) {
     presupuestos = anteriores.presupuestos;
     objetivos = anteriores.objetivos;
         aplicarCategoriasGuardadas(anteriores.categorias);
+            patrimonio = anteriores.patrimonio;
     estadoCopia.textContent = 'No se ha podido restaurar la copia. Tus datos no han cambiado.';
     return;
   }
@@ -2161,7 +2250,7 @@ entradaCopia.addEventListener('change', () => {
 });
 // ===== Categorías personalizadas =====
 
-const CATEGORIAS_FIJAS = ['Otros gastos', 'Otros ingresos'];
+const CATEGORIAS_FIJAS = ['Otros gastos', 'Otros ingresos', NO_APLICA];
 
 // Colores para las categorías que no tienen uno propio
 const PALETA_EXTRA = ['#ff6482', '#ffd60a', '#30b0c7', '#ac8e68', '#64d2ff', '#ff9f0a', '#bf5af2', '#32d74b'];
@@ -2345,9 +2434,1002 @@ function mostrarEditorCategorias() {
 
 document.getElementById('boton-anadir-cat-gasto').addEventListener('click', () => anadirCategoria('gasto'));
 document.getElementById('boton-anadir-cat-ingreso').addEventListener('click', () => anadirCategoria('ingreso'));
+
+// ===== Patrimonio neto =====
+
+// Tipos de activo, con su color (lo usaremos también en el donut de la lección 39)
+const TIPOS_ACTIVO = [
+  { id: 'liquidez', nombre: 'Liquidez', color: '#c5f04a' },
+  { id: 'acciones', nombre: 'Acciones', color: '#5b8cff' },
+  { id: 'fondos', nombre: 'Fondos indexados', color: '#bf5af2' },
+  { id: 'cripto', nombre: 'Cripto', color: '#ff9f0a' },
+  { id: 'bienes', nombre: 'Bienes', color: '#40c8e0' },
+  { id: 'otros', nombre: 'Otros', color: '#8e8e93' },
+  { id: 'deuda', nombre: 'Deudas', color: '#ff7a93' }
+];
+
+// Busca la información de un tipo por su id ('fondos' -> { nombre: 'Fondos indexados', ... })
+function tipoActivo(id) {
+  return TIPOS_ACTIVO.find((tipo) => tipo.id === id) || TIPOS_ACTIVO[5]; // si no existe: "Otros"
+}
+
+// Suma el patrimonio. 'dineroCuenta' es el Dinero en cuenta de Inicio (o null si no lo has indicado).
+// Solo calcula: no toca la pantalla.
+function calcularPatrimonio(activos, dineroCuenta) {
+  const porTipo = {};
+  let totalActivos = 0;
+  let totalDeudas = 0;
+
+  function sumar(tipo, valor) {
+    porTipo[tipo] = (porTipo[tipo] || 0) + valor;
+    if (tipo === 'deuda') {
+      totalDeudas += valor;
+    } else {
+      totalActivos += valor;
+    }
+  }
+
+  if (dineroCuenta !== null) {
+    sumar('liquidez', dineroCuenta); // la cuenta principal cuenta como liquidez
+  }
+  for (const activo of activos) {
+    sumar(activo.tipo, activo.valor);
+  }
+
+  return { totalActivos, totalDeudas, neto: totalActivos - totalDeudas, porTipo };
+}
+// Valor actual de un activo: el que escribiste + lo apartado a él después − lo recuperado.
+// (Misma idea que el Dinero en cuenta: solo cuenta lo posterior a tu último ajuste.)
+function valorDeActivo(activo, lista) {
+  let valor = activo.valor;
+  const momento = activo.momento || 0;
+
+  for (const mov of lista) {
+    if (mov.tipo !== 'apartado' || mov.activoId !== activo.id) {
+      continue;
+    }
+    const creado = mov.creado || 0;
+    const esPosterior = mov.fecha > activo.actualizado ||
+                        (mov.fecha === activo.actualizado && creado > momento);
+    if (esPosterior) {
+      valor += mov.sentido === 'entrada' ? -mov.importe : mov.importe;
+    }
+  }
+  return valor;
+}
+
+// Copia de los activos con su valor actual ya calculado
+function activosConValorActual() {
+  return patrimonio.activos.map((activo) => ({ ...activo, valor: valorDeActivo(activo, movimientos) }));
+}
+
+
+// Crea una fila de la lista (mismo aspecto que los movimientos)
+function crearFilaActivo(nombre, tipo, valor, detalle, alTocar) {
+  const fila = document.createElement('div');
+  fila.className = 'movimiento';
+
+  const icono = document.createElement('div');
+  icono.className = 'icono-categoria';
+  icono.textContent = nombre.charAt(0).toUpperCase();
+  icono.style.background = tipoActivo(tipo).color;
+  icono.style.color = tipo === 'liquidez' ? '#121410' : '#ffffff'; // texto oscuro sobre el lima
+
+  const info = document.createElement('div');
+  info.className = 'movimiento-info';
+  const textoNombre = document.createElement('p');
+  textoNombre.className = 'movimiento-categoria';
+  textoNombre.textContent = nombre;
+  const textoDetalle = document.createElement('p');
+  textoDetalle.className = 'movimiento-detalle';
+  textoDetalle.textContent = detalle;
+  info.append(textoNombre, textoDetalle);
+
+  const importe = document.createElement('p');
+  importe.className = 'movimiento-importe';
+  if (tipo === 'deuda') {
+    importe.textContent = formatearEuros(-valor);
+    importe.classList.add('negativo');
+  } else {
+    importe.textContent = formatearEuros(valor);
+  }
+
+  fila.append(icono, info, importe);
+  if (alTocar) {
+    fila.addEventListener('click', alTocar);
+  } else {
+    fila.style.cursor = 'default';
+  }
+  return fila;
+}
+
+function mostrarPatrimonio() {
+  const dinero = calcularDineroEnCuenta(movimientos, ajusteCuenta, fechaDeHoy());
+  const activos = activosConValorActual();
+  const datos = calcularPatrimonio(activos, dinero);
+
+  // Tarjeta oscura con el total
+  const elementoNeto = document.getElementById('patrimonio-neto');
+  elementoNeto.textContent = formatearEuros(datos.neto);
+  colorearSegunSigno(elementoNeto, datos.neto < 0 ? datos.neto : 0); // rosa solo si es negativo
+  document.getElementById('patrimonio-detalle').textContent =
+    `Activos ${formatearEuros(datos.totalActivos)} · Deudas ${formatearEuros(datos.totalDeudas)}`;
+
+  mostrarReparto(datos.porTipo);
+    mostrarEvolucionPatrimonio();
+  // Lista
+  const lista = document.getElementById('lista-activos');
+  lista.innerHTML = '';
+
+  if (dinero === null && patrimonio.activos.length === 0) {
+    mostrarListaVacia(lista, 'Todavía no tienes activos.', 'Pulsa «Añadir» para apuntar tus cuentas e inversiones.');
+    return;
+  }
+
+  // La cuenta principal (sale sola del Dinero en cuenta de Inicio)
+  if (dinero !== null) {
+    lista.appendChild(crearFilaActivo('Cuenta principal', 'liquidez', dinero, 'Liquidez · desde Dinero en cuenta', null));
+  }
+
+  // El resto: primero los activos de mayor valor y las deudas al final
+  const ordenados = [...activos].sort((a, b) => {
+    if ((a.tipo === 'deuda') !== (b.tipo === 'deuda')) {
+      return a.tipo === 'deuda' ? 1 : -1;
+    }
+    return b.valor - a.valor;
+  });
+
+  for (const activo of ordenados) {
+    const detalle = `${tipoActivo(activo.tipo).nombre} · actualizado ${formatearFechaCorta(activo.actualizado)}`;
+    lista.appendChild(crearFilaActivo(activo.nombre, activo.tipo, activo.valor, detalle, () => abrirActivo(activo)));
+  }
+}
+// --- Reparto (donut) ---
+
+// Tipos que cuentan como "invertido"
+const TIPOS_INVERTIDOS = ['acciones', 'fondos', 'cripto'];
+
+// Calcula qué parte del patrimonio (sin deudas) hay en cada tipo.
+// Solo calcula: no toca la pantalla.
+function calcularReparto(porTipo) {
+  // Solo los tipos con valor positivo, y sin las deudas
+  const partes = TIPOS_ACTIVO
+    .filter((tipo) => tipo.id !== 'deuda' && (porTipo[tipo.id] || 0) > 0)
+    .map((tipo) => ({ id: tipo.id, nombre: tipo.nombre, color: tipo.color, valor: porTipo[tipo.id] }));
+
+  // reduce: recorre la lista acumulando un resultado (aquí, la suma de valores)
+  const total = partes.reduce((suma, parte) => suma + parte.valor, 0);
+
+  for (const parte of partes) {
+    parte.porcentaje = Math.round((parte.valor * 100) / total);
+  }
+  partes.sort((a, b) => b.valor - a.valor);
+
+  const invertido = partes
+    .filter((parte) => TIPOS_INVERTIDOS.includes(parte.id))
+    .reduce((suma, parte) => suma + parte.valor, 0);
+
+  return {
+    partes: partes,
+    total: total,
+    porcentajeInvertido: total > 0 ? Math.round((invertido * 100) / total) : 0
+  };
+}
+
+function mostrarReparto(porTipo) {
+  const reparto = calcularReparto(porTipo);
+  const donut = document.getElementById('donut');
+  const leyenda = document.getElementById('leyenda-reparto');
+  leyenda.innerHTML = '';
+
+  if (reparto.partes.length === 0) {
+    donut.style.background = ''; // vuelve al gris del CSS
+    document.getElementById('donut-valor').textContent = '—';
+    const vacio = document.createElement('p');
+    vacio.className = 'grafico-vacio';
+    vacio.textContent = 'Añade activos para ver el reparto.';
+    leyenda.appendChild(vacio);
+    return;
+  }
+
+  // Los trozos del donut: cada tipo ocupa los grados que le tocan de 360°
+  const tramos = [];
+  let acumulado = 0;
+  for (const parte of reparto.partes) {
+    const inicio = (acumulado / reparto.total) * 360;
+    acumulado += parte.valor;
+    const fin = (acumulado / reparto.total) * 360;
+    tramos.push(`${parte.color} ${inicio}deg ${fin}deg`);
+  }
+  donut.style.background = `conic-gradient(${tramos.join(', ')})`;
+
+  document.getElementById('donut-valor').textContent = `${reparto.porcentajeInvertido} %`;
+
+  // La leyenda: punto de color | nombre e importe | porcentaje
+  for (const parte of reparto.partes) {
+    const fila = document.createElement('div');
+    fila.className = 'fila-reparto';
+
+    const punto = document.createElement('span');
+    punto.className = 'punto';
+    punto.style.background = parte.color;
+
+    const textos = document.createElement('div');
+    const nombre = document.createElement('p');
+    nombre.textContent = parte.nombre;
+    const importe = document.createElement('p');
+    importe.className = 'importe-reparto';
+    importe.textContent = formatearEuros(parte.valor);
+    textos.append(nombre, importe);
+
+    const porcentaje = document.createElement('p');
+    porcentaje.className = 'porcentaje';
+    porcentaje.textContent = `${parte.porcentaje} %`;
+
+    fila.append(punto, textos, porcentaje);
+    leyenda.appendChild(fila);
+  }
+}
+// --- Evolución (una "foto" por mes) ---
+
+// Guarda (o actualiza) la foto del patrimonio del mes en curso
+function registrarFotoPatrimonio() {
+  const dinero = calcularDineroEnCuenta(movimientos, ajusteCuenta, fechaDeHoy());
+  if (dinero === null && patrimonio.activos.length === 0) {
+    return; // todavía no hay nada que fotografiar
+  }
+
+  const datos = calcularPatrimonio(activosConValorActual(), dinero);
+  const foto = {
+    mes: fechaDeHoy().slice(0, 7),
+    neto: datos.neto,
+    activos: datos.totalActivos,
+    deudas: datos.totalDeudas
+  };
+
+  const posicion = patrimonio.historial.findIndex((f) => f.mes === foto.mes);
+  const anterior = posicion === -1 ? null : patrimonio.historial[posicion];
+
+  // Si no ha cambiado nada, no guardamos
+  if (anterior && anterior.neto === foto.neto && anterior.activos === foto.activos && anterior.deudas === foto.deudas) {
+    return;
+  }
+
+  if (posicion === -1) {
+    patrimonio.historial.push(foto);
+    patrimonio.historial.sort((a, b) => a.mes.localeCompare(b.mes));
+  } else {
+    patrimonio.historial[posicion] = foto;
+  }
+
+  if (!guardarMovimientos()) {
+    // Deshacemos
+    if (posicion === -1) {
+      patrimonio.historial = patrimonio.historial.filter((f) => f !== foto);
+    } else {
+      patrimonio.historial[posicion] = anterior;
+    }
+  }
+}
+
+const ALTURA_GRAFICO_PATRIMONIO = 120; // píxeles
+
+function mostrarEvolucionPatrimonio() {
+  const contenedor = document.getElementById('grafico-patrimonio');
+  const variacion = document.getElementById('variacion-patrimonio');
+  contenedor.innerHTML = '';
+
+  const fotos = patrimonio.historial.slice(-12); // como mucho, los últimos 12 meses
+
+  if (fotos.length === 0) {
+    variacion.textContent = 'Aún no hay datos. El gráfico se irá llenando mes a mes.';
+    return;
+  }
+
+  // Frase: cuánto ha cambiado respecto al mes anterior registrado
+  if (fotos.length >= 2) {
+    const actual = fotos[fotos.length - 1];
+    const previa = fotos[fotos.length - 2];
+    const diferencia = actual.neto - previa.neto;
+    const signo = diferencia > 0 ? '+' : '';
+    const porcentaje = previa.neto !== 0 ? Math.round((diferencia * 100) / Math.abs(previa.neto)) : null;
+    variacion.textContent = `Este mes: ${signo}${formatearEuros(diferencia)} respecto a ${nombreLargoMes(previa.mes)}` +
+      (porcentaje !== null ? ` (${signo}${porcentaje} %)` : '');
+  } else {
+    variacion.textContent = `Primer mes registrado: ${nombreLargoMes(fotos[0].mes)}. Vuelve el mes que viene para ver la evolución.`;
+  }
+
+  // Barras: la más alta marca el 100 % de la altura
+  const maximo = Math.max(...fotos.map((f) => Math.abs(f.neto)), 1);
+
+  for (const foto of fotos) {
+    const columna = document.createElement('div');
+    columna.className = 'columna-patrimonio';
+    columna.title = `${nombreLargoMes(foto.mes)}: ${formatearEuros(foto.neto)}`;
+
+    const barra = document.createElement('div');
+    barra.className = 'barra-patrimonio' + (foto.neto < 0 ? ' negativa' : '');
+    barra.style.height = Math.round((Math.abs(foto.neto) / maximo) * ALTURA_GRAFICO_PATRIMONIO) + 'px';
+
+    const etiqueta = document.createElement('span');
+    etiqueta.className = 'etiqueta-mes';
+    etiqueta.textContent = nombreCortoMes(foto.mes);
+
+    columna.append(barra, etiqueta);
+    contenedor.appendChild(columna);
+  }
+}
+
+// --- Ventana de activo ---
+
+const dialogoActivo = document.getElementById('dialogo-activo');
+const formularioActivo = document.getElementById('formulario-activo');
+let idActivoEditando = null; // null = creando uno nuevo
+
+function mostrarErrorActivo(mensaje) {
+  document.getElementById('error-activo').textContent = mensaje;
+}
+
+function abrirActivo(activo) {
+  formularioActivo.reset();
+  mostrarErrorActivo('');
+
+  // Rellenamos el desplegable de tipos
+  rellenarDesplegable(
+    document.getElementById('activo-tipo'),
+    TIPOS_ACTIVO.map((tipo) => ({ valor: tipo.id, texto: tipo.nombre }))
+  );
+
+  const editando = Boolean(activo);
+  idActivoEditando = editando ? activo.id : null;
+  document.getElementById('titulo-activo').textContent = editando ? activo.nombre : 'Nuevo activo';
+  document.getElementById('eliminar-activo').hidden = !editando;
+
+  if (editando) {
+    document.getElementById('activo-nombre').value = activo.nombre;
+    document.getElementById('activo-tipo').value = activo.tipo;
+    document.getElementById('activo-valor').value = centimosATexto(activo.valor);
+  } else {
+    document.getElementById('activo-tipo').value = 'acciones';
+  }
+
+  dialogoActivo.showModal();
+}
+
+document.getElementById('boton-nuevo-activo').addEventListener('click', () => abrirActivo());
+document.getElementById('cancelar-activo').addEventListener('click', () => dialogoActivo.close());
+
+// Guardar (nuevo o editado)
+formularioActivo.addEventListener('submit', (evento) => {
+  evento.preventDefault();
+
+  const nombre = document.getElementById('activo-nombre').value.trim();
+  const tipo = document.getElementById('activo-tipo').value;
+  const valor = convertirACentimos(document.getElementById('activo-valor').value);
+
+  if (nombre === '') {
+    mostrarErrorActivo('Ponle un nombre, por ejemplo «Acciones Trade Republic».');
+    return;
+  }
+  if (valor === null) {
+    mostrarErrorActivo('Escribe un valor válido, por ejemplo 2500 o 1234,56.');
+    return;
+  }
+
+  const datosActivo = { nombre, tipo, valor, actualizado: fechaDeHoy(), momento: Date.now() };
+
+  if (idActivoEditando === null) {
+    patrimonio.activos.push({ id: crearId(), ...datosActivo });
+    if (!guardarMovimientos()) {
+      patrimonio.activos.pop();
+      mostrarErrorActivo('No se ha podido guardar. Inténtalo de nuevo.');
+      return;
+    }
+  } else {
+    const posicion = patrimonio.activos.findIndex((a) => a.id === idActivoEditando);
+    if (posicion === -1) {
+      mostrarErrorActivo('No se ha encontrado el activo.');
+      return;
+    }
+    const anterior = patrimonio.activos[posicion];
+    patrimonio.activos[posicion] = { ...anterior, ...datosActivo };
+    if (!guardarMovimientos()) {
+      patrimonio.activos[posicion] = anterior;
+      mostrarErrorActivo('No se han podido guardar los cambios. Inténtalo de nuevo.');
+      return;
+    }
+  }
+
+  actualizarPantalla();
+  dialogoActivo.close();
+});
+
+// Eliminar
+document.getElementById('eliminar-activo').addEventListener('click', () => {
+  if (idActivoEditando === null) {
+    return;
+  }
+  if (!confirm('¿Seguro que quieres eliminar este activo? No se puede deshacer.')) {
+    return;
+  }
+  const posicion = patrimonio.activos.findIndex((a) => a.id === idActivoEditando);
+  if (posicion === -1) {
+    return;
+  }
+  const [eliminado] = patrimonio.activos.splice(posicion, 1);
+  if (!guardarMovimientos()) {
+    patrimonio.activos.splice(posicion, 0, eliminado);
+    mostrarErrorActivo('No se ha podido eliminar. Inténtalo de nuevo.');
+    return;
+  }
+  actualizarPantalla();
+  dialogoActivo.close();
+});
+// ===== Importar extracto (Excel) =====
+
+// --- 1. Abrir el ZIP ---
+
+// Busca un archivo dentro de un ZIP y devuelve su contenido como texto (o null si no está).
+// 'datos' es el archivo entero como ArrayBuffer (una lista de bytes).
+async function leerArchivoDelZip(datos, nombreBuscado) {
+  const vista = new DataView(datos);
+  const decodificador = new TextDecoder();
+
+  // El "índice" del ZIP está al final. Buscamos su firma (0x06054b50) desde el final hacia atrás.
+  let finIndice = -1;
+  for (let i = datos.byteLength - 22; i >= Math.max(0, datos.byteLength - 65557); i--) {
+    if (vista.getUint32(i, true) === 0x06054b50) {
+      finIndice = i;
+      break;
+    }
+  }
+  if (finIndice === -1) {
+    throw new Error('El archivo no es un Excel (.xlsx) válido.');
+  }
+
+  const numeroArchivos = vista.getUint16(finIndice + 10, true);
+  let posicion = vista.getUint32(finIndice + 16, true); // dónde empieza el índice
+
+  // Recorremos el índice: una entrada por cada archivo del ZIP
+  for (let n = 0; n < numeroArchivos; n++) {
+    if (vista.getUint32(posicion, true) !== 0x02014b50) {
+      throw new Error('El índice del archivo está dañado.');
+    }
+    const metodo = vista.getUint16(posicion + 10, true);          // 0 = sin comprimir, 8 = comprimido
+    const tamanoComprimido = vista.getUint32(posicion + 20, true);
+    const largoNombre = vista.getUint16(posicion + 28, true);
+    const largoExtra = vista.getUint16(posicion + 30, true);
+    const largoComentario = vista.getUint16(posicion + 32, true);
+    const inicioLocal = vista.getUint32(posicion + 42, true);
+    const nombre = decodificador.decode(new Uint8Array(datos, posicion + 46, largoNombre));
+
+    if (nombre === nombreBuscado) {
+      // Saltamos la cabecera propia del archivo para llegar a sus datos
+      const largoNombreLocal = vista.getUint16(inicioLocal + 26, true);
+      const largoExtraLocal = vista.getUint16(inicioLocal + 28, true);
+      const inicioDatos = inicioLocal + 30 + largoNombreLocal + largoExtraLocal;
+      const comprimido = new Uint8Array(datos, inicioDatos, tamanoComprimido);
+
+      if (metodo === 0) {
+        return decodificador.decode(comprimido);
+      }
+      if (metodo === 8) {
+        // Descompresión con la herramienta que ya trae el navegador
+        const flujo = new Blob([comprimido]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+        return await new Response(flujo).text();
+      }
+      throw new Error('El Excel usa una compresión que no sé leer.');
+    }
+
+    posicion += 46 + largoNombre + largoExtra + largoComentario; // siguiente entrada
+  }
+  return null; // no estaba
+}
+
+// --- 2. Leer las hojas de cálculo ---
+
+// Convierte la letra de columna en número: 'A' -> 0, 'B' -> 1, 'AB' -> 27
+function columnaANumero(letras) {
+  let numero = 0;
+  for (const letra of letras) {
+    numero = numero * 26 + (letra.charCodeAt(0) - 64);
+  }
+  return numero - 1;
+}
+
+// Lee la primera hoja de un .xlsx y devuelve una tabla: lista de filas, cada fila una lista de textos
+async function leerExcel(archivo) {
+  const datos = await archivo.arrayBuffer();
+  const lector = new DOMParser();
+
+  // Textos compartidos (puede no existir si el Excel no tiene textos)
+  const textoCompartidos = await leerArchivoDelZip(datos, 'xl/sharedStrings.xml');
+  const compartidos = [];
+  if (textoCompartidos) {
+    const xml = lector.parseFromString(textoCompartidos, 'application/xml');
+    for (const si of xml.getElementsByTagName('si')) {
+      compartidos.push(si.textContent);
+    }
+  }
+
+  // La primera hoja
+  const textoHoja = await leerArchivoDelZip(datos, 'xl/worksheets/sheet1.xml');
+  if (!textoHoja) {
+    throw new Error('No he encontrado ninguna hoja en el Excel.');
+  }
+  const hoja = lector.parseFromString(textoHoja, 'application/xml');
+
+  const filas = [];
+  for (const fila of hoja.getElementsByTagName('row')) {
+    const valores = [];
+    for (const celda of fila.getElementsByTagName('c')) {
+      const referencia = celda.getAttribute('r');            // por ejemplo "C8"
+      const columna = columnaANumero(referencia.replace(/[0-9]/g, ''));
+      const tipo = celda.getAttribute('t');                  // 's' = texto compartido
+      const v = celda.getElementsByTagName('v')[0];
+
+      let valor = '';
+      if (tipo === 's' && v) {
+        valor = compartidos[Number(v.textContent)] || '';
+      } else if (tipo === 'inlineStr') {
+        valor = celda.textContent;
+      } else if (v) {
+        valor = v.textContent;                               // números y fórmulas
+      }
+      valores[columna] = valor.trim();
+    }
+    // Rellenamos huecos (celdas vacías) con ''
+    filas.push(Array.from(valores, (valor) => valor || ''));
+  }
+  return filas;
+}
+// --- 2b. Entender las filas del extracto ---
+
+// "27/11/2026" -> "2026-11-27". También entiende fechas guardadas como número de Excel.
+// Devuelve null si no es una fecha.
+function fechaExtracto(texto) {
+  const limpio = texto.trim();
+
+  const partes = limpio.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (partes) {
+    const dia = Number(partes[1]);
+    const mes = Number(partes[2]);
+    const anio = Number(partes[3]);
+    const fecha = new Date(anio, mes - 1, dia);
+    if (fecha.getDate() !== dia || fecha.getMonth() !== mes - 1) {
+      return null; // fecha imposible, como 31/02
+    }
+    return fechaATexto(fecha);
+  }
+
+  // Excel guarda a veces las fechas como "días desde el 30/12/1899" (p. ej. 46345)
+  if (/^\d{5}(\.\d+)?$/.test(limpio)) {
+    const fecha = new Date(Date.UTC(1899, 11, 30) + Math.floor(Number(limpio)) * 86400000);
+    return fecha.toISOString().slice(0, 10);
+  }
+  return null;
+}
+
+// "−1.714,16" -> -171416 (céntimos, CON signo). Devuelve null si no es un importe.
+function importeExtracto(texto) {
+  let limpio = texto.replace(/\s/g, '').replace(/[−–]/g, '-').replace(/€|EUR/gi, '');
+  const negativo = limpio.startsWith('-');
+  limpio = limpio.replace(/^[-+]/, '');
+  const centimos = convertirACentimos(limpio); // reutilizamos la función del formulario
+  if (centimos === null) {
+    return null;
+  }
+  return negativo ? -centimos : centimos;
+}
+
+// "LEIRE LOPEZ JIMENEZ" -> "Leire Lopez Jimenez" (las siglas con puntos, como S.L.U., se quedan igual)
+function aTitulo(texto) {
+  return texto.trim().split(/\s+/).map((palabra) => {
+    if (palabra.includes('.') && palabra.length <= 6) {
+      return palabra.toUpperCase();
+    }
+    return palabra.charAt(0).toUpperCase() + palabra.slice(1).toLowerCase();
+  }).join(' ');
+}
+
+// Quita asteriscos, códigos de referencia y la palabra PENDING
+function quitarCodigos(texto) {
+  return texto
+    .replace(/\*/g, ' ')
+    .replace(/\b\w*\d{5,}\w*\b/g, '')                    // códigos con 5 o más cifras seguidas
+    .replace(/\b(?=\w*\d)(?=\w*[a-z])\w{10,}\b/g, '')    // códigos largos de letras y números
+    .replace(/\bPENDING\b/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+// Añade el concepto de un Bizum o transferencia, si aporta algo
+function conConcepto(base, concepto) {
+  const limpio = (concepto || '').trim().replace(/[.\s]+$/, '');
+  if (limpio === '' || /^sin concepto$/i.test(limpio)) {
+    return base;
+  }
+  if (/n[oó]mina/i.test(limpio)) {
+    return base + ' · Nómina';
+  }
+  if (limpio.length > 30 || /\d{5,}/.test(limpio)) {
+    return base; // conceptos llenos de códigos: no aportan
+  }
+  return base + ' · ' + limpio;
+}
+
+// Convierte el concepto del banco en una descripción corta y legible
+function limpiarConcepto(original) {
+  // Primero, fuera los números de tarjeta (de 13 a 19 cifras)
+  const texto = original.replace(/\d{13,19}/g, '').replace(/\s+/g, ' ').trim();
+  let partes;
+
+  if ((partes = texto.match(/^BIZUM A FAVOR DE (.+?) CONCEPTO:?\s*(.*)$/i))) {
+    return conConcepto('Bizum a ' + aTitulo(partes[1]), partes[2]);
+  }
+  if ((partes = texto.match(/^BIZUM DE (.+?) CONCEPTO:?\s*(.*)$/i))) {
+    return conConcepto('Bizum de ' + aTitulo(partes[1]), partes[2]);
+  }
+  if ((partes = texto.match(/^COMPRA BIZUM (.+?)(?:\s+\d{2}\/\d{2}\/\d{4})?$/i))) {
+    return aTitulo(quitarCodigos(partes[1]));
+  }
+  if ((partes = texto.match(/^TRANSFERENCIA (?:INMEDIATA )?A FAVOR DE (.+?)(?:,?\s*CONCEPTO:?\s*(.*))?$/i))) {
+    return conConcepto('Transferencia a ' + aTitulo(partes[1]), partes[2]);
+  }
+  if ((partes = texto.match(/^TRANSFERENCIA (?:INMEDIATA )?DE (.+?)(?:,?\s*CONCEPTO:?\s*(.*))?$/i))) {
+    return conConcepto('Transferencia de ' + aTitulo(partes[1]), partes[2]);
+  }
+  if ((partes = texto.match(/^RECIBO (.+?)\s+N\S{0,2}\s*RECIBO/i))) {
+    return aTitulo(partes[1]);
+  }
+  if ((partes = texto.match(/^(?:COMPRA INTERNET EN|PAGO MOVIL EN|COMPRA)\s+(.+)$/i))) {
+    return aTitulo(quitarCodigos(partes[1].split(',')[0])); // el comercio va antes de la primera coma
+  }
+  // Cualquier otra cosa: lo que haya antes de la primera coma, limpio
+  return aTitulo(quitarCodigos(texto.split(',')[0])).slice(0, 60);
+}
+
+// Convierte las filas del Excel en movimientos.
+// Busca sola la fila de títulos (la que tiene "Concepto" e "Importe"), esté donde esté.
+// Solo interpreta: no toca la pantalla.
+function interpretarExtracto(filas) {
+  const filaTitulos = filas.findIndex((fila) =>
+    fila.some((celda) => normalizar(celda).startsWith('concepto')) &&
+    fila.some((celda) => normalizar(celda).startsWith('importe'))
+  );
+  if (filaTitulos === -1) {
+    throw new Error('No encuentro la tabla de movimientos (columnas «Concepto» e «Importe»).');
+  }
+
+  // Averiguamos en qué columna está cada dato
+  const titulos = filas[filaTitulos].map(normalizar);
+  const columna = (inicio) => titulos.findIndex((titulo) => titulo.startsWith(inicio));
+  const colFecha = columna('fecha operaci') !== -1 ? columna('fecha operaci') : columna('fecha');
+  const colValor = columna('fecha valor');
+  const colConcepto = columna('concepto');
+  const colImporte = columna('importe');
+  const colSaldo = columna('saldo');
+
+  const resultado = [];
+  let masReciente = null;
+
+  for (const fila of filas.slice(filaTitulos + 1)) {
+    const fechaOperacion = fechaExtracto(fila[colFecha] || '');
+    const importe = importeExtracto(fila[colImporte] || '');
+    if (!fechaOperacion || importe === null || importe === 0) {
+      continue; // filas vacías o de otra cosa
+    }
+
+    // La fecha más antigua de las dos (normalmente, el día real del pago)
+    const fechaValor = colValor !== -1 ? fechaExtracto(fila[colValor] || '') : null;
+    const fecha = fechaValor && fechaValor < fechaOperacion ? fechaValor : fechaOperacion;
+
+    const movimiento = {
+      fecha: fecha,
+      tipo: importe < 0 ? 'gasto' : 'ingreso',
+      importe: Math.abs(importe),
+      descripcion: limpiarConcepto(fila[colConcepto] || ''),
+      saldo: colSaldo !== -1 ? importeExtracto(fila[colSaldo] || '') : null,
+      fechaOperacion: fechaOperacion
+    };
+    resultado.push(movimiento);
+
+    // El saldo final del extracto es el del movimiento más reciente
+    if (!masReciente || fechaOperacion > masReciente.fechaOperacion) {
+      masReciente = movimiento;
+    }
+  }
+
+  return {
+    movimientos: resultado,
+    saldoFinal: masReciente ? masReciente.saldo : null,
+    fechaSaldo: masReciente ? masReciente.fechaOperacion : null
+  };
+}
+
+// --- 2c. Revisión del extracto ---
+
+// Movimientos leídos del último extracto (pendientes de revisar)
+let extractoActual = null;
+
+// Busca el nombre del titular en el Excel (la celda que hay debajo de "Titular")
+function titularDelExtracto(filas) {
+  for (let i = 0; i < filas.length - 1; i++) {
+    const columna = filas[i].findIndex((celda) => normalizar(celda) === 'titular');
+    if (columna !== -1) {
+      return filas[i + 1][columna] || '';
+    }
+  }
+  return '';
+}
+
+// ¿Es una transferencia a mí mismo? (todas las palabras del titular aparecen en la descripción)
+function esTransferenciaPropia(mov, titular) {
+  if (!titular || mov.tipo !== 'gasto' || !/^Transferencia a /.test(mov.descripcion)) {
+    return false;
+  }
+  const palabras = normalizar(titular).split(/\s+/).filter((palabra) => palabra.length > 2);
+  const texto = ' ' + normalizar(mov.descripcion).replace(/[^a-z0-9]+/g, ' ') + ' ';
+  return palabras.length > 0 && palabras.every((palabra) => texto.includes(' ' + palabra + ' '));
+}
+
+// Días entre dos fechas "AAAA-MM-DD" (a − b)
+function diasEntre(a, b) {
+  const [a1, a2, a3] = a.split('-').map(Number);
+  const [b1, b2, b3] = b.split('-').map(Number);
+  return Math.round((Date.UTC(a1, a2 - 1, a3) - Date.UTC(b1, b2 - 1, b3)) / 86400000);
+}
+
+// Marca como duplicado lo que ya esté apuntado: mismo importe, misma dirección
+// (sale o entra dinero) y como mucho 3 días de diferencia. Solo calcula.
+function marcarDuplicadosExtracto(lista, existentes) {
+  const usados = new Set(); // cada movimiento existente "tapa" como mucho a uno
+  for (const mov of lista) {
+    const signo = mov.tipo === 'gasto' ? -1 : 1;
+    const igual = existentes.find((m) =>
+      !usados.has(m) &&
+      m.importe === mov.importe &&
+      Math.sign(efectoEnCuenta(m)) === signo &&
+      Math.abs(diasEntre(m.fecha, mov.fecha)) <= 3
+    );
+    mov.duplicado = Boolean(igual);
+    if (igual) {
+      usados.add(igual);
+    }
+  }
+}
+
+// Qué opción proponer en el desplegable: 'cat:Ocio' o 'apartar:Inversión:<cuenta>'
+function sugerirOpcionExtracto(mov, titular) {
+  const clave = textoComercio(claveDescripcion(mov.descripcion));
+  const sentido = mov.tipo === 'gasto' ? 'salida' : 'entrada';
+
+  // 1. Memoria: el movimiento más reciente con la misma persona o comercio
+  if (clave.trim() !== '') {
+    const parecidos = movimientos
+      .filter((m) => textoComercio(claveDescripcion(m.descripcion)) === clave &&
+        (m.tipo === mov.tipo || (m.tipo === 'apartado' && m.sentido === sentido)))
+      .sort((a, b) => b.fecha.localeCompare(a.fecha));
+    if (parecidos.length > 0 && parecidos[0].tipo === 'apartado') {
+      return `apartar:${parecidos[0].categoria}:${parecidos[0].activoId || ''}`;
+    }
+    if (parecidos.length > 0) {
+      return 'cat:' + sugerirCategoria(mov);
+    }
+  }
+
+  // 2. Transferencias a mí mismo: a invertir
+  if (esTransferenciaPropia(mov, titular)) {
+    return 'apartar:Inversión:';
+  }
+
+  // 3. Palabras clave (o "Otros")
+  return 'cat:' + sugerirCategoria(mov);
+}
+
+// El desplegable de cada movimiento, con dos grupos de opciones
+function crearDesplegableExtracto(mov) {
+  const desplegable = document.createElement('select');
+  desplegable.setAttribute('aria-label', 'Categoría');
+
+  function anadirGrupo(etiqueta, opciones) {
+    const grupo = document.createElement('optgroup');
+    grupo.label = etiqueta;
+    for (const [valor, texto] of opciones) {
+      const opcion = document.createElement('option');
+      opcion.value = valor;
+      opcion.textContent = texto;
+      grupo.appendChild(opcion);
+    }
+    desplegable.appendChild(grupo);
+  }
+
+  anadirGrupo(mov.tipo === 'gasto' ? 'Gasto' : 'Ingreso',
+    categorias[mov.tipo].map((nombre) => ['cat:' + nombre, nombre]));
+
+  const cuentas = patrimonio.activos.filter((activo) => TIPOS_INVERTIDOS.includes(activo.tipo));
+  anadirGrupo(mov.tipo === 'gasto' ? 'Apartar (sale de la cuenta)' : 'Recuperar (vuelve a la cuenta)', [
+    ['apartar:Inversión:', 'Inversión'],
+    ...cuentas.map((cuenta) => ['apartar:Inversión:' + cuenta.id, 'Inversión → ' + cuenta.nombre]),
+    ['apartar:Ahorro:', 'Ahorro']
+  ]);
+
+  desplegable.value = mov.sugerencia;
+  if (desplegable.value !== mov.sugerencia) {
+    // La sugerencia ya no existe (p. ej. borraste esa cuenta): "Otros"
+    desplegable.value = 'cat:' + (mov.tipo === 'gasto' ? 'Otros gastos' : 'Otros ingresos');
+  }
+  return desplegable;
+}
+
+// Dibuja la pantalla de revisión
+function mostrarRevisionExtracto() {
+  const contenedor = document.getElementById('lista-extracto');
+  contenedor.innerHTML = '';
+
+  extractoActual.movimientos.forEach((mov, indice) => {
+    const item = document.createElement('div');
+    item.className = 'item-importar';
+
+    const casilla = document.createElement('input');
+    casilla.type = 'checkbox';
+    casilla.checked = !mov.duplicado;
+    casilla.dataset.indice = indice;
+    item.classList.toggle('item-desmarcado', !casilla.checked);
+    casilla.addEventListener('change', () => item.classList.toggle('item-desmarcado', !casilla.checked));
+
+    const info = document.createElement('div');
+    info.className = 'movimiento-info';
+    const nombre = document.createElement('p');
+    nombre.className = 'movimiento-categoria';
+    nombre.textContent = mov.descripcion;
+    const fecha = document.createElement('p');
+    fecha.className = 'movimiento-detalle';
+    fecha.textContent = formatearFechaCorta(mov.fecha);
+    if (mov.duplicado) {
+      fecha.textContent += ' · ⚠️ Ya apuntado';
+      fecha.classList.add('aviso-fecha');
+    }
+    info.append(nombre, fecha);
+
+    const importe = document.createElement('p');
+    importe.className = 'movimiento-importe ' + (mov.tipo === 'ingreso' ? 'positivo' : 'negativo');
+    importe.textContent = (mov.tipo === 'ingreso' ? '+' : '') +
+      formatearEuros(mov.tipo === 'ingreso' ? mov.importe : -mov.importe);
+
+    item.append(casilla, info, importe, crearDesplegableExtracto(mov));
+    contenedor.appendChild(item);
+  });
+}
+
+// --- 3. Eventos ---
+
+const dialogoExtracto = document.getElementById('dialogo-extracto');
+const entradaExtracto = document.getElementById('entrada-extracto');
+const estadoExtracto = document.getElementById('estado-extracto');
+
+entradaExtracto.addEventListener('change', async () => {
+  const archivo = entradaExtracto.files[0];
+  entradaExtracto.value = ''; // permite volver a elegir el mismo archivo
+  if (!archivo) {
+    return;
+  }
+
+  const bloqueSaldo = document.getElementById('bloque-saldo-extracto');
+  extractoActual = null;
+  bloqueSaldo.hidden = true;
+  document.getElementById('lista-extracto').innerHTML = '';
+  document.getElementById('datos-extracto').textContent = '';
+  document.getElementById('error-extracto').textContent = '';
+  document.getElementById('boton-confirmar-extracto').disabled = true;
+  estadoExtracto.textContent = 'Leyendo el extracto…';
+  dialogoExtracto.showModal();
+
+  try {
+    const filas = await leerExcel(archivo);
+    document.getElementById('datos-extracto').textContent =
+      filas.map((fila, numero) => `${numero + 1}: ${fila.join(' | ')}`).join('\n');
+
+    const extracto = interpretarExtracto(filas);
+    if (extracto.movimientos.length === 0) {
+      estadoExtracto.textContent = 'No he encontrado movimientos en este extracto.';
+      return;
+    }
+
+    // Duplicados y sugerencias
+    const titular = titularDelExtracto(filas);
+    marcarDuplicadosExtracto(extracto.movimientos, movimientos);
+    for (const mov of extracto.movimientos) {
+      mov.sugerencia = sugerirOpcionExtracto(mov, titular);
+    }
+    extractoActual = extracto;
+    mostrarRevisionExtracto();
+
+    const repetidos = extracto.movimientos.filter((mov) => mov.duplicado).length;
+    estadoExtracto.textContent = `${extracto.movimientos.length} movimientos` +
+      (repetidos > 0 ? ` (${repetidos} ya apuntados)` : '') + '. Revisa y elige la categoría:';
+
+    // Opción de cuadrar el Dinero en cuenta con el banco
+    if (extracto.saldoFinal !== null) {
+      bloqueSaldo.hidden = false;
+      document.getElementById('ajustar-saldo-extracto').checked = true;
+      document.getElementById('texto-saldo-extracto').textContent =
+        `Poner mi Dinero en cuenta a ${formatearEuros(extracto.saldoFinal)} ` +
+        `(saldo del extracto a ${formatearFechaCorta(extracto.fechaSaldo)})`;
+    }
+
+    document.getElementById('boton-confirmar-extracto').disabled = false;
+  } catch (error) {
+    console.error('Error al leer el extracto:', error);
+    estadoExtracto.textContent = 'No he podido leer el archivo: ' + error.message;
+  }
+});
+
+// Al pulsar "Añadir": guardamos los marcados (y, si se pide, ajustamos el saldo)
+document.getElementById('boton-confirmar-extracto').addEventListener('click', () => {
+  if (!extractoActual) {
+    return;
+  }
+
+  const nuevos = [];
+  for (const item of document.querySelectorAll('#lista-extracto .item-importar')) {
+    const casilla = item.querySelector('input[type="checkbox"]');
+    if (!casilla.checked) {
+      continue;
+    }
+    const mov = extractoActual.movimientos[Number(casilla.dataset.indice)];
+    const opcion = item.querySelector('select').value;
+    const base = {
+      id: crearId(),
+      creado: Date.now(),
+      importe: mov.importe,
+      fecha: mov.fecha,
+      descripcion: mov.descripcion,
+      objetivoId: null
+    };
+
+    if (opcion.startsWith('apartar:')) {
+      const [, categoria, activoId] = opcion.split(':');
+      nuevos.push({
+        ...base,
+        tipo: 'apartado',
+        categoria: categoria,
+        sentido: mov.tipo === 'gasto' ? 'salida' : 'entrada',
+        activoId: categoria === 'Inversión' ? (activoId || null) : null
+      });
+    } else {
+      nuevos.push({ ...base, tipo: mov.tipo, categoria: opcion.slice(4), sentido: null, activoId: null });
+    }
+  }
+
+  const ajustar = !document.getElementById('bloque-saldo-extracto').hidden &&
+                  document.getElementById('ajustar-saldo-extracto').checked;
+
+  if (nuevos.length === 0 && !ajustar) {
+    document.getElementById('error-extracto').textContent = 'Marca al menos un movimiento.';
+    return;
+  }
+
+  const ajusteAnterior = ajusteCuenta;
+  movimientos.push(...nuevos);
+  if (ajustar) {
+    // El saldo del banco ya incluye todo lo de esa fecha o antes
+    ajusteCuenta = { importe: extractoActual.saldoFinal, fecha: extractoActual.fechaSaldo, momento: Date.now() };
+  }
+
+  if (!guardarMovimientos()) {
+    movimientos.splice(movimientos.length - nuevos.length, nuevos.length); // deshacemos
+    ajusteCuenta = ajusteAnterior;
+    document.getElementById('error-extracto').textContent = 'No se ha podido guardar. Inténtalo de nuevo.';
+    return;
+  }
+
+  actualizarPantalla();
+  dialogoExtracto.close();
+});
 // ===== Arranque =====
 actualizarPantalla();
-
+document.getElementById('version-app').textContent = `Mis Finanzas · versión ${VERSION_APP}`;
 // ===== Modo sin conexión =====
 // Instala el service worker (solo funciona con https o en el propio ordenador)
 if ('serviceWorker' in navigator) {
