@@ -1,5 +1,5 @@
 // Versión de la app. Súbela cada vez que publiques cambios.
-const VERSION_APP = '1.3.0';
+const VERSION_APP = '1.3.1';
 
 // ===== Utilidades =====
 
@@ -308,12 +308,13 @@ function aplicarCategoriasGuardadas(guardadas) {
   if (!categorias.ingreso.includes('Otros ingresos')) {
     categorias.ingreso.push('Otros ingresos');
   }
-}
+
   // "No aplica" siempre existe y siempre va al final
   for (const tipo of ['gasto', 'ingreso']) {
     categorias[tipo] = categorias[tipo].filter((nombre) => nombre !== NO_APLICA);
     categorias[tipo].push(NO_APLICA);
   }
+}
 try {
   const datosGuardados = JSON.parse(localStorage.getItem(CLAVE_ALMACEN));
   aplicarCategoriasGuardadas(datosGuardados ? datosGuardados.categorias : null);

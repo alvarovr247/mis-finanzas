@@ -1,7 +1,7 @@
 // ===== Service worker de Mis Finanzas =====
 // Guarda los archivos de la app para que funcione sin conexión.
 
-const VERSION = 'v3';
+const VERSION = 'v4';
 const CACHE = `mis-finanzas-${VERSION}`;
 
 // Archivos que se guardan nada más instalar la app

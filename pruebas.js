@@ -177,7 +177,14 @@ const pruebas = [
       { tipo: 'ingreso', importe: 2500, fecha: '2026-12-08' }
     ]);
     return lista.map((m) => m.duplicado);
-  }, [true, false, false]]
+  }, [true, false, false]],
+    ['No aplica: se añade también a categorías guardadas', () => {
+    const copia = { gasto: [...categorias.gasto], ingreso: [...categorias.ingreso] };
+    aplicarCategoriasGuardadas({ gasto: ['A', 'Otros gastos'], ingreso: ['Otros ingresos'] });
+    const resultado = [categorias.gasto, categorias.ingreso];
+    aplicarCategoriasGuardadas(copia); // dejamos tus categorías como estaban
+    return resultado;
+  }, [['A', 'Otros gastos', 'No aplica'], ['Otros ingresos', 'No aplica']]]
 ];
 
 
